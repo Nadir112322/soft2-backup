@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Hodimlar</h3>
+<div class="card p-3 mb-3">
+  <h5 class="mb-3">Yangi hodim qo‘shish</h5>
+  <form method="post" enctype="multipart/form-data" class="row g-2">
+    <div class="col-md-4"><input class="form-control" name="full_name" placeholder="FISH" required></div>
+    <div class="col-md-2"><input class="form-control" name="age" type="number" placeholder="Yosh"></div>
+    <div class="col-md-3"><input class="form-control" name="phone" placeholder="Telefon" required></div>
+    <div class="col-md-3"><input class="form-control" name="extra_phone" placeholder="Qo'shimcha tel"></div>
+    <div class="col-md-3"><input class="form-control" name="telegram_user" placeholder="Telegram"></div>
+    <div class="col-md-3"><input class="form-control" name="position" placeholder="Lavozimi"></div>
+    <div class="col-md-3"><input class="form-control" name="languages" placeholder="Tillar"></div>
+    <div class="col-md-3"><input class="form-control" name="address" placeholder="Manzil"></div>
+    <div class="col-md-3"><input class="form-control" type="file" name="photo" accept="image/*"></div>
+    <div class="col-md-3"><input class="form-control" type="file" name="cv_file" accept=".pdf,.doc,.docx"></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary" title="Qo‘shish"><i class="bi bi-plus-circle"></i></button></div>
+  </form>
+</div>
+
+<table class="table table-striped align-middle"><tr><th>Rasm</th><th>FISH</th><th>Telefon</th><th>Lavozim</th><th>Tillar</th><th>Status</th><th>CV</th><th>Amal</th></tr>
+{% for s in staff %}
+<tr>
+  <td>{% if s.photo_path %}<img src="{{ url_for('static', filename=s.photo_path) }}" class="staff-avatar">{% else %}<div class="staff-avatar staff-empty">—</div>{% endif %}</td>
+  <td>{{ s.full_name }}</td><td>{{ s.phone }}</td><td>{{ s.position }}</td><td>{{ s.languages }}</td><td>{{ s.status or 'Aktiv' }}</td>
+  <td>{% if s.cv_path %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('static', filename=s.cv_path) }}" target="_blank" title="CV"><i class="bi bi-file-earmark-arrow-down"></i></a>{% else %}-{% endif %}</td>
+  <td>
+    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#s-edit-{{ s.id }}" title="Tahrirlash"><i class="bi bi-pencil-square"></i></button>
+    <form method="post" action="{{ url_for('staff_archive', staff_id=s.id) }}" class="d-inline">
+      <input type="hidden" name="from_page" value="staff">
+      <button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button>
+    </form>
+  </td>
+</tr>
+<tr class="collapse" id="s-edit-{{ s.id }}"><td colspan="8">
+  <form method="post" action="{{ url_for('staff_edit', staff_id=s.id) }}" class="row g-2">
+    <div class="col-md-3"><input class="form-control" name="full_name" value="{{ s.full_name }}"></div>
+    <div class="col-md-2"><input class="form-control" name="phone" value="{{ s.phone }}"></div>
+    <div class="col-md-2"><input class="form-control" name="position" value="{{ s.position }}"></div>
+    <div class="col-md-2"><input class="form-control" name="languages" value="{{ s.languages }}"></div>
+    <div class="col-md-2"><select class="form-select" name="status"><option {% if s.status!='Arxiv' %}selected{% endif %}>Aktiv</option><option {% if s.status=='Arxiv' %}selected{% endif %}>Arxiv</option></select></div>
+    <div class="col-md-1 d-grid"><button class="btn btn-primary btn-sm" title="Saqlash"><i class="bi bi-check2"></i></button></div>
+  </form>
+</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

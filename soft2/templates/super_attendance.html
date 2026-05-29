@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .attendance-title {
+    font-weight: 800;
+    margin-bottom: 14px;
+  }
+  .filter-card {
+    border-radius: 18px;
+    border: 1px solid rgba(15,23,42,.08);
+    box-shadow: 0 10px 28px rgba(15,23,42,.06);
+  }
+  .attendance-table-wrap {
+    overflow-x: auto;
+  }
+  .attendance-table {
+    min-width: 1280px;
+  }
+  .attendance-table th {
+    white-space: nowrap;
+    font-size: 14px;
+    color: #334155;
+  }
+  .attendance-table td {
+    vertical-align: middle;
+  }
+  .col-date { width: 105px; }
+  .col-branch { width: 180px; }
+  .col-student { width: 220px; font-weight: 600; }
+  .col-group { width: 220px; }
+  .col-teacher { width: 180px; }
+  .col-status { width: 120px; }
+  .col-note { width: 260px; }
+  .col-edit { width: 390px; }
+  .note-box {
+    max-width: 260px;
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .edit-form {
+    display: grid;
+    grid-template-columns: 120px 1fr 86px;
+    gap: 8px;
+    align-items: center;
+    min-width: 360px;
+  }
+</style>
+
+<h3 class="attendance-title">Superadmin: Davomat nazorati</h3>
+
+<form method="get" class="card filter-card p-3 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-3 col-md-6">
+      <label class="form-label small text-secondary mb-1">Filial</label>
+      <select class="form-select" name="branch_id">
+        <option value="">Barcha filiallar</option>
+        {% for b in branches %}
+        <option value="{{ b.id }}" {% if selected_branch == b.id %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-lg-2 col-md-6">
+      <label class="form-label small text-secondary mb-1">Status</label>
+      <select class="form-select" name="status">
+        <option value="">Barcha statuslar</option>
+        <option value="present" {% if selected_status == 'present' %}selected{% endif %}>Qatnashgan</option>
+        <option value="absent" {% if selected_status == 'absent' %}selected{% endif %}>Kelmagan</option>
+      </select>
+    </div>
+
+    <div class="col-lg-2 col-md-6">
+      <label class="form-label small text-secondary mb-1">Sana</label>
+      <input class="form-control" type="date" name="date" value="{{ selected_date }}">
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+      <label class="form-label small text-secondary mb-1">O‘quvchi</label>
+      <input class="form-control" name="q" value="{{ selected_q }}" placeholder="O‘quvchi FISH">
+    </div>
+
+    <div class="col-lg-2 col-md-12">
+      <button class="btn btn-primary w-100">Filtrlash</button>
+    </div>
+  </div>
+</form>
+
+<div class="card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">Davomat ro‘yxati</h5>
+    <div class="text-secondary small">Jadvalni yon tomonga surib ko‘rish mumkin</div>
+  </div>
+
+  <div class="attendance-table-wrap">
+    <table class="table table-striped table-hover align-middle attendance-table">
+      <thead>
+        <tr>
+          <th class="col-date">Sana</th>
+          <th class="col-branch">Filial</th>
+          <th class="col-student">O‘quvchi</th>
+          <th class="col-group">Guruh</th>
+          <th class="col-teacher">Ustoz</th>
+          <th class="col-status">Status</th>
+          <th class="col-note">Sabab</th>
+          <th class="col-edit">Tuzatish</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set student = student_map.get(r.student_id) %}
+        {% set teacher = teacher_map.get(r.teacher_id) %}
+        {% set branch = branch_map.get(r.branch_id) %}
+        <tr>
+          <td>{{ r.attendance_date }}</td>
+          <td>{{ branch.name if branch else '-' }}</td>
+          <td>{{ student.full_name if student else ('ID:' ~ r.student_id) }}</td>
+          <td>{{ r.group_name }}</td>
+          <td>{{ teacher.full_name if teacher else '-' }}</td>
+          <td>
+            {% if r.status == 'present' %}
+              <span class="badge bg-success">Qatnashdi</span>
+            {% else %}
+              <span class="badge bg-danger">Kelmagan</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="note-box">{{ r.note or '-' }}</div>
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('super_attendance_edit', attendance_id=r.id) }}" class="edit-form">
+              <select class="form-select form-select-sm" name="status">
+                <option value="present" {% if r.status == 'present' %}selected{% endif %}>Qatnashdi</option>
+                <option value="absent" {% if r.status == 'absent' %}selected{% endif %}>Kelmagan</option>
+              </select>
+              <input class="form-control form-control-sm" name="note" value="{{ r.note or '' }}" placeholder="Sabab yozing">
+              <button class="btn btn-sm btn-warning">Saqlash</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-secondary text-center py-4">Davomat yozuvlari topilmadi</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

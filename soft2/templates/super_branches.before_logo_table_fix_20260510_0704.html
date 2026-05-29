@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Filiallar</h3>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <select class="form-select" name="status">
+      <option value="">Barcha status</option>
+      <option value="Aktiv" {% if selected_status=='Aktiv' %}selected{% endif %}>Aktiv</option>
+      <option value="Arxiv" {% if selected_status=='Arxiv' %}selected{% endif %}>Arxiv</option>
+    </select>
+  </div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">Filtrlash</button></div>
+</form>
+<form method="post" enctype="multipart/form-data" enctype="multipart/form-data" class="row g-2 card p-3 mb-3">
+  <div class="col-md-4"><input class="form-control" name="manager_name" placeholder="Mas'ul FISH" required></div>
+  <div class="col-md-4"><input class="form-control" name="name" placeholder="Filial nomi" required></div>
+  <div class="col-md-3"><input class="form-control" name="phone" placeholder="Telefon" required></div>
+  <div class="col-md-1"><button class="btn btn-primary w-100">+</button></div>
+</form>
+<table class="table table-striped align-middle"><tr><th>Filial</th><th>Mas'ul</th><th>Telefon</th><th>Status</th><th>Logo</th><th>Amallar</th></tr>
+{% for b in branches %}
+<tr>
+  <td>{{ b.name }}</td>
+  <td>{{ b.manager_name }}</td>
+  <td>{{ b.phone }}</td>
+  <td>
+    {% if b.status == 'Arxiv' %}
+      <span class="badge bg-secondary">Arxiv</span>
+    {% else %}
+      <span class="badge bg-success">Aktiv</span>
+    {% endif %}
+  </td>
+  <td>
+    <div class="d-flex gap-1 flex-wrap">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('super_branch_detail', branch_id=b.id) }}">Ko‘rish</a>
+      <form method="post" enctype="multipart/form-data" enctype="multipart/form-data" action="{{ url_for('super_branch_edit', branch_id=b.id) }}" class="d-flex gap-1">
+        <input class="form-control form-control-sm" style="max-width:140px" name="name" value="{{ b.name }}">
+        <input class="form-control form-control-sm" style="max-width:120px" name="phone" value="{{ b.phone }}">
+        <input class="form-control form-control-sm" style="max-width:140px" name="manager_name" value="{{ b.manager_name }}">
+        <button class="btn btn-sm btn-warning">Saqlash</button>
+      </form>
+      {% if b.status == 'Arxiv' %}
+      <form method="post" enctype="multipart/form-data" enctype="multipart/form-data" action="{{ url_for('super_branch_activate', branch_id=b.id) }}">
+        <button class="btn btn-sm btn-success">Aktivlash</button>
+      </form>
+      <form method="post" enctype="multipart/form-data" enctype="multipart/form-data" action="{{ url_for('super_branch_delete', branch_id=b.id) }}" onsubmit="return confirm('Filialni butunlay o‘chirasizmi?')">
+        <button class="btn btn-sm btn-danger">O‘chirish</button>
+      </form>
+      {% else %}
+      <form method="post" enctype="multipart/form-data" enctype="multipart/form-data" action="{{ url_for('super_branch_archive', branch_id=b.id) }}">
+        <button class="btn btn-sm btn-outline-danger">Arxiv</button>
+      </form>
+      {% endif %}
+    </div>
+  </td>
+</tr>
+{% endfor %}
+</table>
+{% endblock %}

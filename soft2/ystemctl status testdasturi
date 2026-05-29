@@ -1,0 +1,19 @@
+[0;1;32m●[0m soft2.service - Soft2 App
+     Loaded: loaded (/etc/systemd/system/soft2.service; enabled; vendor preset: enabled)
+    Drop-In: /etc/systemd/system/soft2.service.d
+             └─override.conf
+     Active: [0;1;32mactive (running)[0m since Mon 2026-04-13 07:20:06 UTC; 2min 55s ago
+   Main PID: 122005 (gunicorn)
+      Tasks: 3 (limit: 9476)
+     Memory: 58.0M
+        CPU: 1.440s
+     CGroup: /system.slice/soft2.service
+             ├─122005 /opt/soft2/.venv/bin/python3 /opt/soft2/.venv/bin/gunicorn -w 1 -b 127.0.0.1:8000 app:app
+             └─122007 /opt/soft2/.venv/bin/python3 /opt/soft2/.venv/bin/gunicorn -w 1 -b 127.0.0.1:8000 app:app
+
+Apr 13 07:20:06 srv1551740 systemd[1]: Started Soft2 App.
+Apr 13 07:20:06 srv1551740 gunicorn[122005]: [2026-04-13 07:20:06 +0000] [122005] [INFO] Starting gunicorn 25.3.0
+Apr 13 07:20:06 srv1551740 gunicorn[122005]: [2026-04-13 07:20:06 +0000] [122005] [INFO] Listening at: http://127.0.0.1:8000 (122005)
+Apr 13 07:20:06 srv1551740 gunicorn[122005]: [2026-04-13 07:20:06 +0000] [122005] [INFO] Using worker: sync
+Apr 13 07:20:06 srv1551740 gunicorn[122007]: [2026-04-13 07:20:06 +0000] [122007] [INFO] Booting worker with pid: 122007
+Apr 13 07:20:06 srv1551740 gunicorn[122005]: [2026-04-13 07:20:06 +0000] [122005] [INFO] Control socket listening at /root/.gunicorn/gunicorn.ctl

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>To‘lovlar</h3>
+<div class="card p-3 mb-3">
+  <h5 class="mb-3">Qidiruv va filtr</h5>
+  <form method="get" class="row g-2">
+    <div class="col-md-4"><label class="form-label">Qaysi sanadan</label><input class="form-control" type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></div>
+    <div class="col-md-4"><label class="form-label">Qaysi sanagacha</label><input class="form-control" type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></div>
+    <div class="col-md-4"><label class="form-label">O‘quvchi qidiruvi</label><input class="form-control" name="student_q" list="paymentStudentNames" value="{{ request.args.get('student_q','') }}"></div>
+    <div class="col-md-4"><label class="form-label">Guruh</label><select class="form-select" name="group_q"><option value="">Barchasi</option>{% for g in groups %}<option value="{{ g.name }}" {% if request.args.get('group_q')==g.name %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select>
+</div>
+    <div class="col-md-4"><label class="form-label">Ustoz</label><select class="form-select" name="teacher_q"><option value="">Barchasi</option>{% for t in teachers %}<option value="{{ t.full_name }}" {% if request.args.get('teacher_q')==t.full_name %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Qaysi oy uchun</label><select class="form-select" name="payment_month">
+      <option value="">Barchasi</option>
+      {% for m in ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentyabr','Oktyabr','Noyabr','Dekabr'] %}
+        <option value="{{ m }}" {% if request.args.get('payment_month')==m %}selected{% endif %}>{{ m }}</option>
+      {% endfor %}
+    </select></div>
+    <div class="col-md-4"><label class="form-label">Kurs</label><select class="form-select" name="course_q"><option value="">Barchasi</option>{% for c in courses %}<option value="{{ c.name }}" {% if request.args.get('course_q')==c.name %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-3 d-grid"><button class="btn btn-outline-primary" title="Filtrlash"><i class="bi bi-funnel"></i></button></div>
+  </form>
+</div>
+<datalist id="paymentStudentNames">
+  {% for name in all_student_names %}<option value="{{ name }}">{% endfor %}
+</datalist>
+
+<div class="card p-3 mb-3">
+  <h5>Topilgan o‘quvchilar</h5>
+  <table class="table table-striped">
+    <tr><th>O‘quvchi</th><th>Kurs</th><th>Guruh</th><th>Qarz</th><th>Amal</th></tr>
+    {% for s in students %}
+    {% set d = student_details.get(s.id) %}
+    <tr>
+      <td>{{ s.full_name }}</td>
+      <td>{{ s.course_name or '-' }}</td>
+      <td>{{ s.group_name or '-' }}</td>
+      <td class="text-danger">{{ format_money(d.debt if d else 0) }}</td>
+      <td class="d-flex gap-1">
+        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#payModal{{ s.id }}" title="To‘lov"><i class="bi bi-cash-coin"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#studentEditModal{{ s.id }}" title="O‘quvchini tahrirlash"><i class="bi bi-pencil-square"></i></button>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% for s in students %}
+{% set d = student_details.get(s.id) %}
+<div class="modal fade" id="payModal{{ s.id }}" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <form method="post">
+      <div class="modal-header"><h5 class="modal-title">{{ s.full_name }} — To‘lov</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="student_name" value="{{ s.full_name }}">
+        <div class="row g-2 mb-3">
+          <div class="col-md-3"><label class="form-label">Kurs</label><select class="form-select" name="course_name" required>{% for e in d.enrollments %}<option value="{{ e.course_name }}">{{ e.course_name }} ({{ e.group_name }})</option>{% endfor %}{% if not d.enrollments %}<option value="{{ s.course_name }}">{{ s.course_name or 'Asosiy kurs' }}</option>{% endif %}</select></div>
+          <div class="col-md-2"><label class="form-label">Miqdor</label><input class="form-control" type="number" name="amount" required></div>
+          <div class="col-md-2"><label class="form-label">To‘lov turi</label><select class="form-select" name="payment_type">{% for t in payment_types %}<option>{{ t }}</option>{% endfor %}</select></div>
+          <div class="col-md-2"><label class="form-label">Qaysi oy uchun</label><select class="form-select" name="payment_month"><option value="">Tanlanmagan</option><option>Yanvar</option><option>Fevral</option><option>Mart</option><option>Aprel</option><option>May</option><option>Iyun</option><option>Iyul</option><option>Avgust</option><option>Sentyabr</option><option>Oktyabr</option><option>Noyabr</option><option>Dekabr</option></select></div>
+          <div class="col-md-2"><label class="form-label">Sana</label>{% if can_backdate_payments %}
+{% if can_backdate_payments %}
+{% if can_backdate_payments %}<input class="form-control" type="date" name="payment_date" value="{{ current_date }}" {% if not can_backdate_payments %}min="{{ current_date }}"{% endif %}>{% else %}<input class="form-control" type="date" name="payment_date" value="{{ current_date }}" {% if not can_backdate_payments %}min="{{ current_date }}"{% endif %} min="{{ current_date }}">{% endif %}
+{% else %}
+{% if can_backdate_payments %}<input class="form-control" type="date" name="payment_date" value="{{ current_date }}">{% else %}<input class="form-control" type="date" name="payment_date" value="{{ current_date }}" min="{{ current_date }}">{% endif %}
+{% endif %}
+{% else %}
+{% if can_backdate_payments %}<input class="form-control" type="date" name="payment_date" value="{{ current_date or '' }}">{% else %}<input class="form-control" type="date" name="payment_date" value="{{ current_date or '' }}" min="{{ current_date }}">{% endif %}
+{% endif %}</div>
+          <div class="col-md-1 d-grid"><label class="form-label">&nbsp;</label><button class="btn btn-success">+</button></div>
+        </div>
+        <div class="d-flex justify-content-between alert alert-light">
+          <span>Qarz: <b class="text-danger">{{ format_money(d.debt if d else 0) }}</b></span>
+          <a class="btn btn-sm btn-outline-secondary" target="_blank" href="{{ url_for('payment_receipt', student_id=s.id) }}" title="Chek"><i class="bi bi-receipt"></i></a>
+        </div>
+        <table class="table table-sm"><tr><th>Sana</th><th>Kurs</th><th>Oy</th><th>To‘lov turi</th><th>Miqdor</th><th>Tahrirlash</th></tr>
+          {% for p in d.payments %}
+          <tr>
+            <td>{{ p.created_at|fmt_dt }}</td>
+            <td>{{ p.course_name }}</td>
+            <td>{{ p.payment_month or "-" }}</td>
+            <td>{{ p.payment_type }}</td>
+            <td>{{ format_money(p.amount) }}</td>
+            <td>
+              <form method="post" action="{{ url_for('payment_edit', payment_id=p.id) }}" class="d-flex gap-1">
+                {% if can_backdate_payments %}
+{% if can_backdate_payments %}
+{% if can_backdate_payments %}<input type="date" class="form-control form-control-sm" style="max-width:135px" name="payment_date" value="{{ p.created_at.strftime('%Y-%m-%d') if p.created_at else current_date }}">{% else %}<input type="date" class="form-control form-control-sm" style="max-width:135px" name="payment_date" value="{{ p.created_at.strftime('%Y-%m-%d') if p.created_at else current_date }}" min="{{ current_date }}">{% endif %}
+{% else %}
+{% if can_backdate_payments %}<input type="date" class="form-control form-control-sm" style="max-width:135px" name="payment_date" value="{{ p.created_at.strftime('%Y-%m-%d') if p.created_at else current_date }}">{% else %}<input type="date" class="form-control form-control-sm" style="max-width:135px" name="payment_date" value="{{ p.created_at.strftime('%Y-%m-%d') if p.created_at else current_date }}" min="{{ current_date }}">{% endif %}
+{% endif %}
+{% else %}
+{% if can_backdate_payments %}<input type="date" class="form-control form-control-sm" style="max-width:135px" name="payment_date" value="{{ p.created_at.strftime('%Y-%m-%d') if p.created_at else '' }}">{% else %}<input type="date" class="form-control form-control-sm" style="max-width:135px" name="payment_date" value="{{ p.created_at.strftime('%Y-%m-%d') if p.created_at else '' }}" min="{{ current_date }}">{% endif %}
+{% endif %}
+                <input type="number" step="0.01" class="form-control form-control-sm" style="max-width:120px" name="amount" value="{{ p.amount }}" required>
+                <select class="form-select form-select-sm" style="max-width:110px" name="payment_type">
+                  {% for t in payment_types %}<option {% if p.payment_type==t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+                </select>
+                <select class="form-select form-select-sm" style="max-width:125px" name="payment_month">
+                  <option value="">Oy</option>
+                  {% for m in ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentyabr','Oktyabr','Noyabr','Dekabr'] %}
+                    <option {% if p.payment_month==m %}selected{% endif %}>{{ m }}</option>
+                  {% endfor %}
+                </select>
+                <input class="form-control form-control-sm" style="max-width:140px" name="course_name" value="{{ p.course_name }}">
+                <button class="btn btn-sm btn-warning" title="Saqlash"><i class="bi bi-check2"></i></button>
+              </form>
+              <form method="post" action="{{ url_for('payment_cancel', payment_id=p.id) }}">
+                <button class="btn btn-sm btn-outline-danger" title="Bekor qilish"><i class="bi bi-x-circle"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% else %}<tr><td colspan="6" class="text-secondary">To‘lovlar yo‘q</td></tr>{% endfor %}
+        </table>
+      </div>
+    </form>
+  </div></div>
+</div>
+{% endfor %}
+
+{% for s in students %}
+<div class="modal fade" id="studentEditModal{{ s.id }}" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="{{ url_for('student_quick_edit', student_id=s.id) }}">
+      <div class="modal-header"><h5 class="modal-title">{{ s.full_name }} — Tahrirlash</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body row g-2">
+        <div class="col-12"><label class="form-label">Telefon</label><input class="form-control" name="phone" value="{{ s.phone }}"></div>
+        <div class="col-12"><label class="form-label">Kurs</label><select class="form-select" name="course_id"><option value="">-</option>{% for c in courses %}<option value="{{ c.id }}" {% if s.course_name==c.name %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label">Guruh</label><select class="form-select" name="group_id"><option value="">-</option>{% for g in groups %}<option value="{{ g.id }}" {% if s.group_name==g.name %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label">Summa</label><input class="form-control" type="number" step="0.01" name="fee" value="{{ s.fee }}"></div>
+        <div class="col-6"><label class="form-label">Status</label><select class="form-select" name="status"><option {% if s.status=='Aktiv' %}selected{% endif %}>Aktiv</option><option {% if s.status=='Kutuvda' %}selected{% endif %}>Kutuvda</option><option {% if s.status=="To'xtadi" %}selected{% endif %}>To'xtadi</option><option {% if s.status=='Ketdi' %}selected{% endif %}>Ketdi</option><option {% if s.status=='Sababsiz' %}selected{% endif %}>Sababsiz</option><option {% if s.status=='Probniy' %}selected{% endif %}>Probniy</option></select></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-warning" title="Saqlash"><i class="bi bi-check2"></i></button></div>
+    </form>
+  </div></div>
+</div>
+{% endfor %}
+
+
+
+
+
+
+{% endblock %}

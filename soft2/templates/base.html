@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title or 'O‘quv markaz CRM' }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+<style>
+:root {
+  --it-green: #16a34a;
+  --it-orange: #f97316;
+  --it-blue: #2563eb;
+  --it-red: #ef4444;
+  --it-dark: #071329;
+  --it-sidebar: linear-gradient(180deg, #071329 0%, #0f2454 55%, #082f49 100%);
+  --it-bg: linear-gradient(135deg, #eef7ff 0%, #f7fbff 45%, #ecfff5 100%);
+}
+
+body {
+  background: var(--it-bg) !important;
+  color: #0f172a;
+}
+
+.sidebar,
+aside,
+.side-menu {
+  background: var(--it-sidebar) !important;
+}
+
+.card {
+  border: 1px solid rgba(15, 23, 42, .08) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .07) !important;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--it-blue), #1d4ed8) !important;
+  border-color: var(--it-blue) !important;
+}
+
+.btn-success {
+  background: linear-gradient(135deg, var(--it-green), #15803d) !important;
+  border-color: var(--it-green) !important;
+}
+
+.btn-warning {
+  background: linear-gradient(135deg, #facc15, var(--it-orange)) !important;
+  border-color: var(--it-orange) !important;
+  color: #111827 !important;
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, var(--it-red), #dc2626) !important;
+  border-color: var(--it-red) !important;
+}
+
+.badge.bg-success {
+  background: var(--it-green) !important;
+}
+
+.badge.bg-danger {
+  background: var(--it-red) !important;
+}
+
+.badge.bg-secondary {
+  background: #64748b !important;
+}
+
+.table th {
+  background: linear-gradient(180deg, #f8fafc, #eaf1fb) !important;
+  color: #1e293b !important;
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+  background-color: rgba(37, 99, 235, .035) !important;
+}
+
+input.form-control,
+select.form-select,
+textarea.form-control {
+  border-radius: 12px !important;
+  border-color: #dbe4f0 !important;
+}
+
+input.form-control:focus,
+select.form-select:focus,
+textarea.form-control:focus {
+  border-color: var(--it-blue) !important;
+  box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .13) !important;
+}
+
+a {
+  text-decoration: none !important;
+}
+
+.nav-link,
+.sidebar a,
+aside a {
+  border-radius: 12px !important;
+  transition: .15s ease;
+}
+
+.nav-link:hover,
+.sidebar a:hover,
+aside a:hover {
+  background: rgba(255,255,255,.12) !important;
+  transform: translateX(2px);
+}
+
+.nav-link.active,
+.sidebar a.active,
+aside a.active {
+  background: linear-gradient(135deg, rgba(37,99,235,.92), rgba(22,163,74,.84)) !important;
+  color: #fff !important;
+}
+
+h1, h2, h3, h4, h5 {
+  letter-spacing: -.02em;
+}
+
+.itmatic-soft-title::before {
+  content: "🎓 ";
+}
+
+.itmatic-card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(37,99,235,.14), rgba(22,163,74,.14));
+  margin-right: 8px;
+}
+
+/* SAFE STICKY SIDEBAR */
+.sidebar{
+  position: sticky !important;
+  top: 0 !important;
+  height: 100vh !important;
+  overflow-y: auto !important;
+}
+
+</style>
+
+
+
+
+
+<style>
+body[data-role="supervisor"] .sidebar .nav-link {
+  display: none !important;
+}
+body[data-role="supervisor"] .sidebar .supervisor-only {
+  display: block !important;
+}
+body[data-role="supervisor"] .sidebar hr.supervisor-only {
+  display: block !important;
+}
+</style>
+
+</head>
+{% set ep = request.endpoint or '' %}
+<body data-role="{{ session.get('role') }}" id="appBody">
+<div class="d-flex app-layout">
+  {% if session.get('user_id') %}
+  <aside class="sidebar p-3" id="appSidebar">
+    <div class="brand">🎓 ITMATIC</div>
+
+    {% if session.get('role') == 'admin' %}
+      {% set perms = admin_permissions or [] %}
+      {% if not perms or 'dashboard' in perms %}<a class="{% if ep=='dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+{% endif %}
+      {% if not perms or 'students' in perms %}<a class="{% if ep=='students' %}active{% endif %}" href="{{ url_for('students') }}">🎒 O‘quvchilar</a>{% endif %}
+      {% if not perms or 'payments' in perms %}<a class="{% if ep=='payments' %}active{% endif %}" href="{{ url_for('payments') }}">💳 To‘lovlar</a>{% endif %}
+      {% if not perms or 'debtors' in perms %}<a class="{% if ep=='debtors' %}active{% endif %}" href="{{ url_for('debtors') }}">🔴 Qarzdorlar</a>{% endif %}
+      {% if not perms or 'students' in perms %}<a class="{% if ep=='attendance_admin' %}active{% endif %}" href="{{ url_for('attendance_admin') }}">✅ Davomat</a>
+
+<a class="nav-link" href="http://72.62.117.99:8001/branch/login" target="_blank">📝 Test</a>
+{% endif %}
+      {% if not perms or 'staff' in perms %}<a class="{% if ep=='staff' %}active{% endif %}" href="{{ url_for('staff') }}">👥 Hodimlar</a>{% endif %}
+      {% if not perms or 'archive' in perms %}<a class="{% if ep=='archive' %}active{% endif %}" href="{{ url_for('archive') }}">🗂️ Arxiv</a>{% endif %}
+      {% if not perms or 'settings' in perms %}<a class="{% if ep in ['settings_admin','groups'] %}active{% endif %}" href="{{ url_for('settings_admin') }}">⚙️ Sozlamalar (kurs/guruh)</a>{% endif %}
+    {% elif session.get('role') == 'teacher' %}
+      <a class="{% if ep=='teacher_attendance' %}active{% endif %}" href="{{ url_for('teacher_attendance') }}">✅ Davomat</a>
+    {% else %}
+      <a class="{% if ep=='super_dashboard' %}active{% endif %}" href="{{ url_for('super_dashboard') }}">📊 Dashboard</a>
+      <a class="{% if ep=='super_branches' %}active{% endif %}" href="{{ url_for('super_branches') }}">🏫 Filiallar</a>
+      <a class="{% if ep=='super_admins' %}active{% endif %}" href="{{ url_for('super_admins') }}">👤 Adminlar</a>
+      <a class="{% if ep=='super_teachers' %}active{% endif %}" href="{{ url_for('super_teachers') }}">👨‍🏫 Ustozlar</a>
+      <a class="{% if ep=='super_attendance' %}active{% endif %}" href="{{ url_for('super_attendance') }}">✅ Davomat</a>
+
+<a class="nav-link" href="http://72.62.117.99:8001/admin/login" target="_blank">🧪 Test</a>
+
+      <a class="{% if ep=='super_finance' %}active{% endif %}" href="{{ url_for('super_finance') }}">💰 Moliya</a>
+      <a class="{% if ep=='super_reports' %}active{% endif %}" href="{{ url_for('super_reports') }}">📈 Hisobotlar</a>
+      <a class="{% if ep=='super_logs' %}active{% endif %}" href="{{ url_for('super_logs') }}">🧾 Loglar</a>
+      <a class="{% if ep=='super_settings' %}active{% endif %}" href="{{ url_for('super_settings') }}">⚙️ Sozlamalar</a>
+    {% endif %}
+    <hr class="text-white-50">
+    <a class="text-danger" href="{{ url_for('logout') }}">🚪 Chiqish</a>
+  </aside>
+  {% endif %}
+
+  <main class="main-wrap p-4">
+    {% if session.get('user_id') %}
+      <div class="header mb-3">
+        <div>
+          <button class="btn btn-sm btn-outline-primary d-md-none mb-2" type="button" id="menuToggle">☰ Menyu</button>
+          <button class="btn btn-sm btn-outline-secondary ms-2" type="button" id="themeToggle">🌙/☀️</button>
+          <div class="small text-secondary">Filial</div>
+          <strong>{{ header_branch_name }}</strong>
+        </div>
+        <div class="text-end">
+          <div class="small text-secondary">Foydalanuvchi</div>
+          <span class="pill">{{ session.get('full_name') }}</span>
+        </div>
+      </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script>
+  const toggleBtn = document.getElementById('menuToggle');
+  const sidebar = document.getElementById('appSidebar');
+  if (toggleBtn && sidebar) {
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('show-mobile');
+    });
+  }
+  const themeBtn = document.getElementById('themeToggle');
+  const body = document.getElementById('appBody');
+  const savedTheme = localStorage.getItem('themeMode');
+  if (savedTheme === 'dark') body.classList.add('dark-mode');
+  if (themeBtn && body) {
+    themeBtn.addEventListener('click', () => {
+      body.classList.toggle('dark-mode');
+      localStorage.setItem('themeMode', body.classList.contains('dark-mode') ? 'dark' : 'light');
+    });
+  }
+
+  // Safety cleanup: if a stale bootstrap backdrop remains after navigation,
+  // remove it so page doesn't stay dimmed/un-clickable.
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('padding-right');
+  });
+
+  // Auto-submit search/filter forms while typing/selecting
+  document.querySelectorAll('form.auto-submit').forEach((form) => {
+    let timer = null;
+    const scheduleSubmit = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => form.submit(), 350);
+    };
+    form.querySelectorAll('input, select').forEach((el) => {
+      if (el.type === 'submit' || el.type === 'button' || el.type === 'hidden') return;
+      el.addEventListener('input', scheduleSubmit);
+      el.addEventListener('change', scheduleSubmit);
+    });
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

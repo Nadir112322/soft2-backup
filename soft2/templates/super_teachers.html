@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Ustozlar (Barcha filiallar)</h3>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <select class="form-select" name="branch_id">
+      <option value="">Barcha filiallar</option>
+      {% for b in branches %}<option value="{{ b.id }}" {% if selected_branch == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">Filtrlash</button></div>
+</form>
+<table class="table table-striped"><tr><th>FISH</th><th>Telefon</th><th>Filial</th><th></th></tr>
+{% for t in teachers %}
+<tr>
+  <td>{{ t.full_name }}</td>
+  <td>{{ t.phone }}</td>
+  <td>{{ branch_lookup.get(t.branch_id, t.branch_id) }}</td>
+  <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('super_teacher_profile', teacher_id=t.id) }}">Ko‘rish</a></td>
+</tr>
+{% endfor %}
+</table>
+{% endblock %}

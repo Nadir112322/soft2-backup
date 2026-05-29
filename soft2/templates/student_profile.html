@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">O‘quvchi profili</h3>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#studentEditForm">Tahrirlash</button>
+    <a href="{{ url_for('students') }}" class="btn btn-outline-secondary">← Orqaga</a>
+  </div>
+</div>
+
+<form method="get" class="card p-3 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-3 col-md-6">
+      <input class="form-control" type="date" name="date_from" value="{{ selected_date_from }}" placeholder="Sanadan">
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+      <input class="form-control" type="date" name="date_to" value="{{ selected_date_to }}" placeholder="Sanagacha">
+    </div>
+
+    <div class="col-lg-2 col-md-6">
+      <button class="btn btn-primary w-100">OK</button>
+    </div>
+
+    <div class="col-lg-2 col-md-6">
+      <a class="btn btn-outline-secondary w-100" href="{{ url_for('student_profile', student_id=student.id) }}">Tozalash</a>
+    </div>
+  </div>
+</form>
+
+<form method="post" action="{{ url_for('student_delete', student_id=student.id) }}" class="mb-3" onsubmit="return confirm('O‘quvchi va barcha to‘lovlari o‘chirilsinmi?')">
+  <button class="btn btn-danger"><i class="bi bi-trash"></i></button>
+</form>
+
+<div class="collapse mb-3" id="studentEditForm">
+  <div class="card p-3">
+    <h5>O‘quvchini tahrirlash</h5>
+    <form method="post" action="{{ url_for('student_edit', student_id=student.id) }}" class="row g-2">
+      <div class="col-md-4"><input class="form-control" name="full_name" value="{{ student.full_name }}" required></div>
+      <div class="col-md-2"><input class="form-control" type="number" name="age" value="{{ student.age or '' }}" placeholder="Yosh"></div>
+      <div class="col-md-3"><input class="form-control" name="phone" value="{{ student.phone }}" required></div>
+      <div class="col-md-3"><input class="form-control" name="parent_name" value="{{ student.parent_name or '' }}" placeholder="Ota-ona"></div>
+      <div class="col-md-4"><input class="form-control" name="address" value="{{ student.address or '' }}" placeholder="Manzil"></div>
+      <div class="col-md-4"><input class="form-control" name="school" value="{{ student.school or '' }}" placeholder="Maktab"></div>
+      <div class="col-md-4"><input class="form-control" name="note" value="{{ student.note or '' }}" placeholder="Izoh"></div>
+      <div class="col-md-4"><input class="form-control" name="stop_reason" value="{{ student.note if student.status in ["To'xtadi", "Ketdi"] else "" }}" placeholder="To‘xtadi/Ketdi sababi"></div>
+      <div class="col-md-3">
+        <select class="form-select" name="course_id">
+          <option value="">Kurs</option>
+          {% for c in courses %}<option value="{{ c.id }}" {% if student.course_name==c.name %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" name="group_id">
+          <option value="">Guruh</option>
+          {% for g in groups %}<option value="{{ g.id }}" {% if student.group_name==g.name %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><input class="form-control" type="number" step="0.01" name="fee" value="{{ student.fee or 0 }}" placeholder="Summa"></div>
+      <div class="col-md-2"><input class="form-control" type="date" name="start_date" value="{{ student.start_date }}"></div>
+      <div class="col-md-2"><input class="form-control" type="date" name="end_date" value="{{ student.end_date }}"></div>
+      <div class="col-md-3">
+        <select class="form-select" name="status">{% for st in statuses %}<option {% if student.status==st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-12 mt-2"><h6 class="mb-1">Qo‘shimcha kurs qo‘shish (ixtiyoriy)</h6></div>
+      <div class="col-md-3">
+        <select class="form-select" name="extra_course_id">
+          <option value="">Qo‘shimcha kurs</option>
+          {% for c in courses %}<option value="{{ c.id }}" data-price="{{ c.price }}">{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" name="extra_group_id">
+          <option value="">Qo‘shimcha guruh</option>
+          {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><input class="form-control" type="number" step="0.01" name="extra_fee" placeholder="Summa"></div>
+      <div class="col-md-2"><input class="form-control" type="date" name="extra_start_date"></div>
+      <div class="col-md-2"><input class="form-control" type="date" name="extra_end_date"></div>
+      <div class="col-md-3">
+        <select class="form-select" name="extra_status">{% for st in statuses %}<option>{{ st }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-md-2 d-grid"><button class="btn btn-primary">Saqlash</button></div>
+      <div class="col-md-2 d-grid"><a class="btn btn-outline-secondary" href="{{ url_for('student_profile', student_id=student.id) }}">Bekor qilish</a></div>
+    </form>
+  </div>
+</div>
+
+<div class="card p-3 mb-3">
+  <div class="row g-2">
+    <div class="col-md-4"><b>FISH:</b> {{ student.full_name }}</div>
+    <div class="col-md-2"><b>Yosh:</b> {{ student.age or '-' }}</div>
+    <div class="col-md-3"><b>Telefon:</b> {{ student.phone }}</div>
+    <div class="col-md-3"><b>Status:</b> {{ student.status }}</div>
+    <div class="col-md-4"><b>Ota-ona:</b> {{ student.parent_name or '-' }}</div>
+    <div class="col-md-4"><b>Manzil:</b> {{ student.address or '-' }}</div>
+    <div class="col-md-4"><b>Maktab:</b> {{ student.school or '-' }}</div>
+    <div class="col-md-12"><b>Izoh:</b> {{ student.note or '-' }}</div>
+    <div class="col-md-4"><b>Tizimga kelgan sana:</b> {{ student.created_at|fmt_dt }}</div>
+    <div class="col-md-4"><b>Boshlanish:</b> {{ student.start_date|fmt_d }}</div>
+    <div class="col-md-4"><b>Tugash:</b> {{ student.end_date|fmt_d }}</div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card p-3"><small class="text-secondary">Jami kurs summasi</small><h4>{{ format_money(total_fee) }}</h4></div></div>
+  <div class="col-md-4"><div class="card p-3"><small class="text-secondary">To‘langan</small><h4>{{ format_money(total_paid) }}</h4></div></div>
+  <div class="col-md-4"><div class="card p-3"><small class="text-secondary">Qarz</small><h4 class="text-danger">{{ format_money(debt) }}</h4></div></div>
+</div>
+
+<div class="card p-3 mb-3">
+  <h5>Enrollmentlar (kurslar)</h5>
+  <table class="table table-striped">
+    <tr><th>Kurs</th><th>Guruh</th><th>Summa</th><th>Boshlash</th><th>Tugash</th><th>Status</th><th>Amal</th></tr>
+    {% for e in enrollments %}
+    <tr>
+      <td>{{ e.course_name }}</td>
+      <td>{{ e.group_name }}</td>
+      <td>{{ format_money(e.fee) }}</td>
+      <td>{{ e.start_date|fmt_d }}</td>
+      <td>{{ e.end_date|fmt_d }}</td>
+      <td>{{ e.status }}</td>
+      <td class="d-flex gap-1">
+        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#enr-edit-{{ e.id }}" title="Tahrirlash"><i class="bi bi-pencil-square"></i></button>
+        <form method="post" action="{{ url_for('enrollment_archive', enrollment_id=e.id) }}">
+          <button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button>
+        </form>
+        <form method="post" action="{{ url_for('enrollment_delete', enrollment_id=e.id) }}" onsubmit="return confirm('Enrollment o‘chirilsinmi?')">
+          <button class="btn btn-sm btn-danger" title="O‘chirish"><i class="bi bi-trash"></i></button>
+        </form>
+      </td>
+    </tr>
+    <tr class="collapse" id="enr-edit-{{ e.id }}">
+      <td colspan="7">
+        <form method="post" action="{{ url_for('enrollment_edit', enrollment_id=e.id) }}" class="row g-2">
+          <div class="col-md-2">
+            <select class="form-select" name="course_id">
+              <option value="">Kurs</option>
+              {% for c in courses %}<option value="{{ c.id }}" {% if e.course_name==c.name %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <select class="form-select" name="group_id">
+              <option value="">Guruh</option>
+              {% for g in groups %}<option value="{{ g.id }}" {% if e.group_name==g.name %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2"><input class="form-control" type="number" step="0.01" name="fee" value="{{ e.fee }}"></div>
+          <div class="col-md-2"><input class="form-control" type="date" name="start_date" value="{{ e.start_date }}"></div>
+          <div class="col-md-2"><input class="form-control" type="date" name="end_date" value="{{ e.end_date }}"></div>
+          <div class="col-md-1">
+            <select class="form-select" name="status">
+              {% for st in statuses %}<option {% if e.status==st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2 d-grid"><button class="btn btn-warning btn-sm" title="Saqlash"><i class="bi bi-check2"></i></button></div>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="text-secondary">Enrollmentlar yo‘q</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card p-3">
+  <h5>To‘lovlar tarixi</h5>
+  <table class="table table-striped">
+    <tr><th>Sana</th><th>Kurs</th><th>Qaysi oy uchun</th><th>Miqdor</th><th>To‘lov turi</th></tr>
+    {% for p in payments %}
+    <tr>
+      <td>{{ p.created_at|fmt_dt }}</td>
+      <td>{{ p.course_name }}</td>
+      <td>{{ p.payment_month or '-' }}</td>
+      <td>{{ format_money(p.amount) }}</td>
+      <td>{{ p.payment_type }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="text-secondary">To‘lovlar yo‘q</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card p-3 mt-3">
+  <h5>Davomat tarixi</h5>
+  <table class="table table-striped">
+    <tr><th>Sana</th><th>Guruh</th><th>Status</th><th>Sabab/Izoh</th></tr>
+    {% for a in attendance_rows %}
+    <tr>
+      <td>{{ a.attendance_date|fmt_d }}</td>
+      <td>{{ a.group_name or '-' }}</td>
+      <td>
+        {% if a.status == 'present' %}
+          <span class="badge bg-success">Qatnashdi</span>
+        {% else %}
+          <span class="badge bg-danger">Kelmagan</span>
+        {% endif %}
+      </td>
+      <td>{{ a.note or '-' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="text-secondary">Davomat yozuvlari yo‘q</td></tr>
+    {% endfor %}
+  </table>
+</div>
+<script>
+  const extraCourseSel = document.querySelector('select[name="extra_course_id"]');
+  const extraFeeInput = document.querySelector('input[name="extra_fee"]');
+  if (extraCourseSel && extraFeeInput) {
+    extraCourseSel.addEventListener('change', () => {
+      const selected = extraCourseSel.options[extraCourseSel.selectedIndex];
+      const p = selected?.dataset?.price;
+      if (p && !extraFeeInput.value) extraFeeInput.value = p;
+    });
+  }
+</script>
+{% endblock %}

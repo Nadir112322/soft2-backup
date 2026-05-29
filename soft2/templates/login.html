@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  body {
+    background: linear-gradient(135deg, #eef4ff 0%, #f7fbff 45%, #e8fff8 100%);
+  }
+  .login-wrap {
+    min-height: calc(100vh - 80px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 430px;
+    background: rgba(255,255,255,.92);
+    border: 1px solid rgba(15,23,42,.08);
+    border-radius: 24px;
+    padding: 34px;
+    box-shadow: 0 24px 70px rgba(15,23,42,.12);
+  }
+  .login-brand {
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    color: #0f172a;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .login-subtitle {
+    text-align: center;
+    color: #64748b;
+    margin-bottom: 24px;
+  }
+  .form-control {
+    height: 48px;
+    border-radius: 13px;
+  }
+  .login-btn {
+    height: 48px;
+    border-radius: 13px;
+    font-weight: 700;
+  }
+</style>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-brand">ITMATIC</div>
+    <div class="login-subtitle">O‘quv markazi boshqaruv paneli</div>
+
+    <form method="post">
+      <div class="mb-3">
+        <input class="form-control" name="username" placeholder="Login" required autofocus>
+      </div>
+      <div class="mb-3">
+        <input class="form-control" name="password" type="password" placeholder="Parol" required>
+      </div>
+      <button class="btn btn-primary w-100 login-btn" type="submit">Kirish</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

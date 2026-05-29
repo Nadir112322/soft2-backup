@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>ITMATIC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+body{
+    background:#eef4f7;
+    margin:0;
+    font-family:Inter,sans-serif;
+}
+
+.layout{
+    display:flex;
+    min-height:100vh;
+}
+
+.sidebar{
+    width:260px;
+    background:linear-gradient(180deg,#04112b,#0b1e4d,#062847);
+    color:white;
+    position:sticky;
+    top:0;
+    height:100vh;
+    overflow-y:auto;
+    padding:14px;
+    flex-shrink:0;
+}
+
+.logo{
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:18px;
+    padding:14px;
+    margin-bottom:14px;
+    font-size:34px;
+    font-weight:900;
+}
+
+.menu{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+}
+
+.menu a{
+    color:#dce7ff;
+    text-decoration:none;
+    padding:13px 14px;
+    border-radius:14px;
+    font-weight:600;
+    transition:.2s;
+}
+
+.menu a:hover{
+    background:#163469;
+}
+
+.menu a.active{
+    background:linear-gradient(135deg,#2563eb,#16a34a);
+    color:white;
+}
+
+.main{
+    flex:1;
+    padding:18px;
+}
+
+.card{
+    border:none;
+    border-radius:22px;
+    box-shadow:0 10px 25px rgba(0,0,0,.05);
+}
+
+.table{
+    margin-bottom:0;
+}
+
+.table th{
+    background:#f2f5fa;
+}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+{% set perms = admin_permissions or [] %}
+
+<div class="sidebar">
+
+<div class="logo">
+🎓 ITMATIC
+</div>
+
+<div class="menu">
+
+{% if not perms or 'dashboard' in perms %}
+<a class="{% if request.endpoint=='director_dashboard' %}active{% endif %}" href="{{ url_for('director_dashboard') }}">
+📊 Dashboard
+</a>
+{% endif %}
+
+{% if not perms or 'students' in perms %}
+<a class="{% if request.endpoint=='director_students' %}active{% endif %}" href="{{ url_for('director_students') }}">
+🎒 O‘quvchilar
+</a>
+{% endif %}
+
+{% if not perms or 'payments' in perms %}
+<a class="{% if request.endpoint in ['director_finance','director_payments','director_today'] %}active{% endif %}" href="{{ url_for('director_finance') }}">
+💳 To‘lovlar
+</a>
+{% endif %}
+
+{% if not perms or 'debtors' in perms %}
+<a class="{% if request.endpoint=='director_debtors' %}active{% endif %}" href="{{ url_for('director_debtors') }}">
+🔴 Qarzdorlar
+</a>
+{% endif %}
+
+{% if not perms or 'attendance' in perms %}
+<a class="{% if request.endpoint=='director_attendance' %}active{% endif %}" href="{{ url_for('director_attendance') }}">
+✅ Davomat
+</a>
+{% endif %}
+
+{% if not perms or 'staff' in perms %}
+<a class="{% if request.endpoint=='director_teachers' %}active{% endif %}" href="{{ url_for('director_teachers') }}">
+👨‍🏫 Ustozlar
+</a>
+{% endif %}
+
+{% if not perms or 'reports' in perms %}
+<a class="{% if request.endpoint=='director_reports' %}active{% endif %}" href="{{ url_for('director_reports') }}">
+📈 Hisobotlar
+</a>
+{% endif %}
+
+<a href="{{ url_for('logout') }}" style="color:#ff8c8c">
+🚪 Chiqish
+</a>
+
+</div>
+</div>
+
+<div class="main">
+{% block content %}{% endblock %}
+</div>
+
+</div>
+
+</body>
+</html>

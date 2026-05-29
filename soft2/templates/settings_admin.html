@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Sozlamalar</h3>
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card p-3 h-100">
+      <h5>Kurs qo‘shish</h5>
+      <form method="post" class="row g-2">
+        <input type="hidden" name="type" value="course">
+        <div class="col-md-5"><input class="form-control" name="name" placeholder="Kurs nomi" required></div>
+        <div class="col-md-3"><input class="form-control" name="price" placeholder="Narxi" type="number" step="0.01" required></div>
+        <div class="col-md-2"><input class="form-control" name="months" placeholder="Oy" type="number" value="1"></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100" title="Saqlash"><i class="bi bi-check2"></i></button></div>
+      </form>
+      <table class="table table-sm mt-3">
+        <tr><th>Kurs</th><th>Narx</th><th>Oy</th><th>Amal</th></tr>
+        {% for c in courses %}
+        <tr>
+          <td>{{ c.name }}</td><td>{{ format_money(c.price) }}</td><td>{{ c.months }}</td>
+          <td>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+            <form method="post" class="d-flex gap-1 m-0">
+              <input type="hidden" name="type" value="course_edit"><input type="hidden" name="course_id" value="{{ c.id }}">
+              <input class="form-control form-control-sm" style="max-width:120px" name="name" value="{{ c.name }}">
+              <input class="form-control form-control-sm" style="max-width:90px" name="price" value="{{ c.price }}" type="number" step="0.01">
+              <input class="form-control form-control-sm" style="max-width:70px" name="months" value="{{ c.months }}" type="number">
+              <button class="btn btn-sm btn-warning" title="Saqlash"><i class="bi bi-check2"></i></button>
+            </form>
+              <form method="post" class="m-0"><input type="hidden" name="type" value="course_archive"><input type="hidden" name="course_id" value="{{ c.id }}"><button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button></form>
+              <form method="post" class="m-0" onsubmit="return confirm('Kurs o‘chirilsinmi?')"><input type="hidden" name="type" value="course_delete"><input type="hidden" name="course_id" value="{{ c.id }}"><button class="btn btn-sm btn-danger" title="O‘chirish"><i class="bi bi-trash"></i></button></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card p-3 h-100">
+      <h5>Ustoz qo‘shish</h5>
+      <form method="post" class="row g-2">
+        <input type="hidden" name="type" value="teacher">
+        <div class="col-md-3"><input class="form-control" name="full_name" placeholder="FISH" required></div>
+        <div class="col-md-2"><input class="form-control" name="phone" placeholder="Telefon" required></div>
+        <div class="col-md-3"><input class="form-control" name="teacher_username" placeholder="Teacher login (ixtiyoriy)"></div>
+        <div class="col-md-2"><input class="form-control" name="teacher_password" placeholder="Teacher parol (ixtiyoriy)"></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100" title="Saqlash"><i class="bi bi-check2"></i></button></div>
+      </form>
+      <table class="table table-sm mt-3">
+        <tr><th>Ustoz</th><th>Telefon</th><th>Login</th><th>Amal</th></tr>
+        {% for t in teachers %}
+        {% set teacher_user = teacher_users.get(t.id) %}
+        <tr>
+          <td>{{ t.full_name }}</td><td>{{ t.phone }}</td><td>{{ teacher_user.username if teacher_user else '-' }}</td>
+          <td>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+            <form method="post" class="d-flex gap-1 m-0">
+              <input type="hidden" name="type" value="teacher_edit"><input type="hidden" name="teacher_id" value="{{ t.id }}">
+              <input class="form-control form-control-sm" style="max-width:140px" name="full_name" value="{{ t.full_name }}">
+              <input class="form-control form-control-sm" style="max-width:110px" name="phone" value="{{ t.phone }}">
+              <input class="form-control form-control-sm" style="max-width:120px" name="teacher_username" value="{{ teacher_user.username if teacher_user else '' }}" placeholder="login">
+              <input class="form-control form-control-sm" style="max-width:120px" name="teacher_password" placeholder="yangi parol">
+              <button class="btn btn-sm btn-warning" title="Saqlash"><i class="bi bi-check2"></i></button>
+            </form>
+              <form method="post" class="m-0"><input type="hidden" name="type" value="teacher_archive"><input type="hidden" name="teacher_id" value="{{ t.id }}"><button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button></form>
+              <form method="post" class="m-0" onsubmit="return confirm('Ustoz o‘chirilsinmi?')"><input type="hidden" name="type" value="teacher_delete"><input type="hidden" name="teacher_id" value="{{ t.id }}"><button class="btn btn-sm btn-danger" title="O‘chirish"><i class="bi bi-trash"></i></button></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card p-3 h-100">
+      <h5>Kun qo‘shish</h5>
+      <form method="post" class="row g-2">
+        <input type="hidden" name="type" value="lesson_day">
+        <div class="col-md-8"><input class="form-control" name="title" placeholder="Masalan: Dush-Cho-Juma" required></div>
+        <div class="col-md-4"><button class="btn btn-primary w-100" title="Qo‘shish"><i class="bi bi-plus-circle"></i></button></div>
+      </form>
+      <table class="table table-sm mt-3">
+        <tr><th>Kun</th><th>Amal</th></tr>
+        {% for d in lesson_days %}
+        <tr>
+          <td>{{ d.title }}</td>
+          <td>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+            <form method="post" class="d-flex gap-1 m-0">
+              <input type="hidden" name="type" value="lesson_day_edit"><input type="hidden" name="day_id" value="{{ d.id }}">
+              <input class="form-control form-control-sm" style="max-width:170px" name="title" value="{{ d.title }}">
+              <button class="btn btn-sm btn-warning" title="Saqlash"><i class="bi bi-check2"></i></button>
+            </form>
+              <form method="post" class="m-0"><input type="hidden" name="type" value="lesson_day_archive"><input type="hidden" name="day_id" value="{{ d.id }}"><button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button></form>
+              <form method="post" class="m-0" onsubmit="return confirm('Kun o‘chirilsinmi?')"><input type="hidden" name="type" value="lesson_day_delete"><input type="hidden" name="day_id" value="{{ d.id }}"><button class="btn btn-sm btn-danger" title="O‘chirish"><i class="bi bi-trash"></i></button></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card p-3 h-100">
+      <h5>Vaqt qo‘shish</h5>
+      <form method="post" class="row g-2">
+        <input type="hidden" name="type" value="lesson_time">
+        <div class="col-md-8"><input class="form-control" name="title" placeholder="Masalan: 09:00-11:00" required></div>
+        <div class="col-md-4"><button class="btn btn-primary w-100" title="Qo‘shish"><i class="bi bi-plus-circle"></i></button></div>
+      </form>
+      <table class="table table-sm mt-3">
+        <tr><th>Vaqt</th><th>Amal</th></tr>
+        {% for t in lesson_times %}
+        <tr>
+          <td>{{ t.title }}</td>
+          <td>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+            <form method="post" class="d-flex gap-1 m-0">
+              <input type="hidden" name="type" value="lesson_time_edit"><input type="hidden" name="time_id" value="{{ t.id }}">
+              <input class="form-control form-control-sm" style="max-width:170px" name="title" value="{{ t.title }}">
+              <button class="btn btn-sm btn-warning" title="Saqlash"><i class="bi bi-check2"></i></button>
+            </form>
+              <form method="post" class="m-0"><input type="hidden" name="type" value="lesson_time_archive"><input type="hidden" name="time_id" value="{{ t.id }}"><button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button></form>
+              <form method="post" class="m-0" onsubmit="return confirm('Vaqt o‘chirilsinmi?')"><input type="hidden" name="type" value="lesson_time_delete"><input type="hidden" name="time_id" value="{{ t.id }}"><button class="btn btn-sm btn-danger" title="O‘chirish"><i class="bi bi-trash"></i></button></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card p-3">
+      <h5>Guruhlar (shu yerga ko‘chirildi)</h5>
+      <form method="post" class="row g-2 mb-3">
+        <input type="hidden" name="type" value="group">
+        <div class="col-md-2"><input class="form-control" name="name" placeholder="Guruh nomi" required></div>
+        <div class="col-md-2"><select class="form-select" name="teacher_id" required><option value="">Ustoz</option>{% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><select class="form-select" name="lesson_day_id"><option value="">Kun shabloni</option>{% for d in lesson_days %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><select class="form-select" name="lesson_time_id"><option value="">Vaqt shabloni</option>{% for t in lesson_times %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><select class="form-select" name="status">{% for st in group_statuses %}<option>{{ st }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><input class="form-control" type="date" name="start_date"></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100" title="Qo‘shish"><i class="bi bi-plus-circle"></i></button></div>
+        <div class="col-12"><input class="form-control" name="note" placeholder="Izoh"></div>
+      </form>
+      <table class="table table-striped"><tr><th>Nomi</th><th>Ustoz</th><th>Kunlar</th><th>Vaqt</th><th>Boshlanish</th><th>Status</th><th>Amal</th></tr>
+      {% for g in groups %}
+      <tr>
+        <td>{{ g.name }}</td><td>{{ g.teacher_name }}</td><td>{{ g.days }}</td><td>{{ g.time_range }}</td><td>{{ g.start_date or '-' }}</td><td>{{ g.status }}</td>
+        <td>
+          <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#g-edit-{{ g.id }}" title="Tahrirlash"><i class="bi bi-pencil-square"></i></button>
+          <form method="post" class="d-inline">
+            <input type="hidden" name="type" value="group_archive">
+            <input type="hidden" name="group_id" value="{{ g.id }}">
+            <button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button>
+          </form>
+          <form method="post" class="d-inline" onsubmit="return confirm('Bu guruh butunlay bazadan o‘chirilsinmi? O‘quvchilar o‘chmaydi, faqat guruh bog‘lanishi tozalanadi.')">
+            <input type="hidden" name="type" value="group_delete">
+            <input type="hidden" name="group_id" value="{{ g.id }}">
+            <button class="btn btn-sm btn-danger" title="O‘chirish"><i class="bi bi-trash"></i></button>
+          </form>
+          {% if g.status == 'Arxiv' %}
+          <form method="post" class="d-inline">
+            <input type="hidden" name="type" value="group_restore">
+            <input type="hidden" name="group_id" value="{{ g.id }}">
+            <button class="btn btn-sm btn-outline-success" title="Qaytarish"><i class="bi bi-arrow-counterclockwise"></i></button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      <tr class="collapse" id="g-edit-{{ g.id }}"><td colspan="7">
+        <form method="post" class="row g-2">
+          <input type="hidden" name="type" value="group_edit">
+          <input type="hidden" name="group_id" value="{{ g.id }}">
+          <div class="col-md-3"><input class="form-control" name="name" value="{{ g.name }}"></div>
+          <div class="col-md-3">
+            <select class="form-select" name="teacher_id">
+              <option value="">Ustoz</option>
+              {% for t in teachers %}<option value="{{ t.id }}" {% if g.teacher_name == t.full_name %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <select class="form-select" name="lesson_day_id">
+              <option value="">Kun shabloni</option>
+              {% for d in lesson_days %}<option value="{{ d.id }}" {% if g.days == d.title %}selected{% endif %}>{{ d.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <select class="form-select" name="lesson_time_id">
+              <option value="">Vaqt shabloni</option>
+              {% for t in lesson_times %}<option value="{{ t.id }}" {% if g.time_range == t.title %}selected{% endif %}>{{ t.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3"><input class="form-control" name="days" value="{{ g.days or '' }}" placeholder="Kunlar (manual)"></div>
+          <div class="col-md-3"><input class="form-control" name="time_range" value="{{ g.time_range or '' }}" placeholder="Vaqt (manual)"></div>
+          <div class="col-md-2"><input class="form-control" type="date" name="start_date" value="{{ g.start_date }}"></div>
+          <div class="col-md-2"><select class="form-select" name="status">{% for st in group_statuses %}<option {% if g.status==st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select></div>
+          <div class="col-md-2"><input class="form-control" name="note" value="{{ g.note or '' }}"></div>
+          <div class="col-md-1 d-grid"><button class="btn btn-primary btn-sm" title="Saqlash"><i class="bi bi-check2"></i></button></div>
+        </form>
+      </td></tr>
+      {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

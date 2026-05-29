@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Davomat (Admin)</h3>
+
+
+<form method="get" class="card p-3 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-3 col-md-6">
+      <input class="form-control" name="q" value="{{ request.args.get('q','') }}" placeholder="O‘quvchi qidiruv">
+    </div>
+    <div class="col-lg-2 col-md-6">
+      <input class="form-control" type="date" name="date_from" value="{{ request.args.get('date_from','') }}">
+    </div>
+    <div class="col-lg-2 col-md-6">
+      <input class="form-control" type="date" name="date_to" value="{{ request.args.get('date_to','') }}">
+    </div>
+    <div class="col-lg-2 col-md-6">
+      <select class="form-select" name="teacher_id">
+        <option value="">Barcha ustozlar</option>
+        {% for t in teachers %}
+        <option value="{{ t.id }}" {% if request.args.get('teacher_id') == t.id|string %}selected{% endif %}>{{ t.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2 col-md-6">
+      <select class="form-select" name="group_id">
+        <option value="">Barcha guruhlar</option>
+        {% for g in groups %}
+        <option value="{{ g.id }}" {% if request.args.get('group_id') == g.id|string %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-1 col-md-12">
+      <button class="btn btn-primary w-100">OK</button>
+    </div>
+  </div>
+</form>
+
+
+<div class="card p-3 mb-3">
+  <h5>Kunlik ko‘rsatkichlar</h5>
+  <table class="table table-sm">
+    <tr><th>Sana</th><th>Qatnashgan</th><th>Kelmagan</th></tr>
+    {% for day, stats in daily_stats_rows %}
+    <tr><td>{{ day }}</td><td class="text-success">{{ stats.present }}</td><td class="text-danger">{{ stats.absent }}</td></tr>
+    {% else %}
+    <tr><td colspan="3" class="text-secondary">Ma’lumot yo‘q</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card p-3">
+  <h5>Umumiy ro‘yxat</h5>
+  <table class="table table-striped">
+    <tr><th>Sana</th><th>O‘quvchi</th><th>Ustoz</th><th>Guruh</th><th>Status</th><th>Izoh</th></tr>
+    {% for r in rows %}
+    {% set s = student_map.get(r.student_id) %}
+    {% set t = teacher_map.get(r.teacher_id) %}
+    <tr>
+      <td>{{ r.attendance_date|fmt_d }}</td>
+      <td>{{ s.full_name if s else ('ID:' ~ r.student_id) }}</td>
+      <td>{{ t.full_name if t else '-' }}</td>
+      <td>{{ r.group_name }}</td>
+      <td>{% if r.status == 'present' %}<span class="badge bg-success">Qatnashdi</span>{% else %}<span class="badge bg-danger">Kelmagan</span>{% endif %}</td>
+      <td>{{ r.note or '-' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="text-secondary">Davomat yozuvlari topilmadi</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

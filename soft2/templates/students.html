@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3 class="mb-3">O‘quvchilar</h3>
+
+<div class="card p-3 mb-3">
+  <h5 class="mb-3">Qidiruv va filtr</h5>
+  <form method="get" class="row g-2">
+    <div class="col-md-3"><input class="form-control" name="q" list="studentNamesList" placeholder="FISH bo‘yicha qidiruv" value="{{ request.args.get('q','') }}"></div>
+    <div class="col-md-2"><input class="form-control" type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></div>
+    <div class="col-md-2"><input class="form-control" type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="">Barcha status</option>
+        {% for st in statuses %}<option value="{{ st }}" {% if request.args.get('status') == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="group" class="form-select">
+        <option value="">Barcha guruhlar</option>
+        {% for g in groups %}
+        <option value="{{ g.name }}" {% if selected_group == g.name %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1 d-grid"><button class="btn btn-outline-primary">OK</button></div>
+  </form>
+  {% if selected_group %}
+  <div class="mt-2 small text-secondary">
+    Tanlangan guruh: <b>{{ selected_group }}</b> —
+    O‘quvchilar soni: <span class="badge text-bg-primary">{{ selected_group_count or 0 }}</span>
+  </div>
+  {% endif %}
+</div>
+<datalist id="studentNamesList">
+  {% for name in all_student_names %}<option value="{{ name }}">{% endfor %}
+</datalist>
+
+<div class="card p-3 mb-3 student-form-card">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">Yangi o‘quvchi qo‘shish</h5>
+    <span class="badge bg-primary-subtle text-primary-emphasis">Tez forma</span>
+  </div>
+
+  <form method="post" class="row g-2" id="studentForm">
+    <div class="col-12"><h6 class="section-title">Shaxsiy ma’lumot</h6></div>
+    <div class="col-md-4"><input class="form-control" name="full_name" placeholder="FISH" required></div>
+    <div class="col-md-2"><input class="form-control" name="age" placeholder="Yoshi" type="number"></div>
+    <div class="col-md-3"><input class="form-control" name="phone" placeholder="Telefon" required></div>
+    <div class="col-md-3"><input class="form-control" name="parent_name" placeholder="Ota-ona ismi"></div>
+    <div class="col-md-6"><input class="form-control" name="address" placeholder="Manzil"></div>
+    <div class="col-md-6"><input class="form-control" name="school" placeholder="Qayerda o‘qiydi"></div>
+
+    <div class="col-12 mt-2"><h6 class="section-title">Asosiy kurs</h6></div>
+    <div class="col-md-4">
+      <select class="form-select course-select" name="course_id" data-fee-target="primary_fee" required>
+        <option value="">Kurs tanlang</option>
+        {% for c in courses %}<option value="{{ c.id }}" data-price="{{ c.price }}">{{ c.name }} ({{ c.price }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <select class="form-select" name="group_id" required>
+        <option value="">Guruh tanlang</option>
+        {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><input class="form-control" id="primary_fee" name="fee" placeholder="Summa" type="number" step="0.01"></div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">{% for st in statuses %}<option>{{ st }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-3"><input class="form-control" name="start_date" type="date"></div>
+    <div class="col-md-3"><input class="form-control" name="end_date" type="date"></div>
+    <div class="col-md-6"><input class="form-control" name="note" placeholder="Izoh"></div>
+
+    <div class="col-12 mt-2 d-flex justify-content-between align-items-center">
+      <h6 class="section-title m-0">Qo‘shimcha kurslar</h6>
+      <button type="button" class="btn btn-sm btn-outline-success" id="addExtraCourse">+ Qo‘shimcha kurs</button>
+    </div>
+    <div class="col-12" id="extraCourses"></div>
+
+    <div class="col-md-3 d-grid"><button class="btn btn-primary">Saqlash</button></div>
+    <div class="col-md-3 d-grid"><a class="btn btn-outline-secondary" href="{{ url_for('students') }}">Tozalash</a></div>
+  </form>
+</div>
+
+<div class="card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">O‘quvchilar ro‘yxati</h5>
+    <a class="btn btn-sm btn-outline-primary" href="/reports/export/students.xlsx">Excel yuklab olish</a>
+  </div>
+  <table class="table table-striped align-middle">
+    <tr><th>FISH</th><th>Telefon</th><th>Kurs</th><th>Guruh</th><th>Status</th><th>Summa</th><th>Skidka</th><th>Amallar</th></tr>
+    {% for row in student_rows %}
+    {% set s = row.student %}
+    <tr>
+      <td>{{ s.full_name }}</td>
+      <td>{{ s.phone }}</td>
+      <td>{{ s.course_name or '-' }}</td>
+      <td>{{ row.group_display }}</td>
+      <td>
+        {% if s.status == 'Aktiv' %}
+          <span class="badge text-bg-success">{{ s.status }}</span>
+        {% elif s.status in ['To\'xtadi', 'Ketdi', 'Sababsiz'] %}
+          <span class="badge text-bg-danger">{{ s.status }}</span>
+        {% else %}
+          <span class="badge text-bg-warning">{{ s.status }}</span>
+        {% endif %}
+      </td>
+      <td><b>{{ format_money(row.summa) }}</b></td>
+      <td>
+        {% if row.skidka > 0 %}
+          <span class="text-success">{{ format_money(row.skidka) }}</span>
+        {% else %}
+          <span class="text-secondary">0</span>
+        {% endif %}
+      </td>
+      <td class="d-flex gap-1">
+        <a class="btn btn-sm btn-outline-info" href="{{ url_for('student_profile', student_id=s.id) }}" title="Profil"><i class="bi bi-person-vcard"></i></a>
+        {% if s.status != 'Arxiv' %}
+        <form method="post" action="{{ url_for('student_archive', student_id=s.id) }}">
+          <input type="hidden" name="from_page" value="students">
+          <button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="text-secondary">O‘quvchilar topilmadi</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<script>
+  function bindCourseFee(selector='.course-select') {
+    document.querySelectorAll(selector).forEach(sel => {
+      sel.addEventListener('change', function () {
+        const targetId = this.dataset.feeTarget;
+        const feeInput = document.getElementById(targetId);
+        const price = this.options[this.selectedIndex]?.dataset?.price;
+        if (feeInput && price && !feeInput.value) {
+          feeInput.value = price;
+        }
+      });
+    });
+  }
+
+  const extraWrap = document.getElementById('extraCourses');
+  const addBtn = document.getElementById('addExtraCourse');
+  let idx = 0;
+  const courseOptions = `{% for c in courses %}<option value="{{ c.id }}" data-price="{{ c.price }}">{{ c.name }} ({{ c.price }})</option>{% endfor %}`;
+  const groupOptions = `{% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}`;
+  const statusOptions = `{% for st in statuses %}<option value="{{ st }}">{{ st }}</option>{% endfor %}`;
+
+  addBtn?.addEventListener('click', () => {
+    idx += 1;
+    const html = `
+      <div class="row g-2 mb-2 border rounded p-2">
+        <div class="col-md-3">
+          <select class="form-select course-select" name="extra_course_id[]" data-fee-target="extra_fee_${idx}">
+            <option value="">Kurs tanlang</option>${courseOptions}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <select class="form-select" name="extra_group_id[]">
+            <option value="">Guruh tanlang</option>${groupOptions}
+          </select>
+        </div>
+        <div class="col-md-2"><input class="form-control" id="extra_fee_${idx}" name="extra_fee[]" type="number" step="0.01" placeholder="Summa"></div>
+        <div class="col-md-2"><input class="form-control" name="extra_start_date[]" type="date"></div>
+        <div class="col-md-2"><input class="form-control" name="extra_end_date[]" type="date"></div>
+        <div class="col-md-3"><select class="form-select" name="extra_status[]">${statusOptions}</select></div>
+      </div>
+    `;
+    extraWrap.insertAdjacentHTML('beforeend', html);
+    bindCourseFee('#extraCourses .course-select');
+  });
+
+  bindCourseFee();
+</script>
+{% endblock %}

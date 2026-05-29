@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Qarzdorlar</h3>
+<div class="card p-3 mb-3">
+  <h5>Qo‘ng‘iroq/SMS varonka</h5>
+  <form method="post" class="row g-2" id="callForm">
+    <div class="col-md-3"><input class="form-control" id="callStudent" name="student_name" placeholder="O‘quvchi" required></div>
+    <div class="col-md-3">
+      <select class="form-select" name="status">
+        <option>Ko‘tarmadi</option><option>SMS yozildi</option><option>Gaplashildi</option>
+      </select>
+    </div>
+    <div class="col-md-3"><input class="form-control" type="datetime-local" name="reminder_at" required></div>
+    <div class="col-md-3"><input class="form-control" name="note" placeholder="Izoh"></div>
+    <div class="col-md-3 form-check mt-2 ms-2">
+      <input class="form-check-input" type="checkbox" value="1" name="send_telegram" id="sendTg">
+      <label class="form-check-label" for="sendTg">Telegram guruhga yuborish</label>
+    </div>
+    <div class="col-md-2"><button class="btn btn-warning w-100" title="Saqlash"><i class="bi bi-check2"></i></button></div>
+  </form>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4">
+    <select class="form-select" name="group_name">
+      <option value="">Barcha guruhlar</option>
+      {% for g in groups %}<option value="{{ g.name }}" {% if selected_group == g.name %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <select class="form-select" name="teacher_name">
+      <option value="">Barcha ustozlar</option>
+      {% for t in teachers %}<option value="{{ t.full_name }}" {% if selected_teacher == t.full_name %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100" title="Filtrlash"><i class="bi bi-funnel"></i></button></div>
+</form>
+
+<div class="card p-3 mb-3"><b>Jami qarz: {{ format_money(total_debt) }}</b></div>
+{% if due_logs %}
+<div class="alert alert-warning">
+  <b>Eslatma vaqti kelganlar:</b>
+  <ul class="mb-0">
+    {% for l in due_logs %}
+    <li>{{ l.student_name }} — {{ l.status }} ({{ l.reminder_at.strftime('%Y-%m-%d %H:%M') if l.reminder_at else '-' }})</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+<table class="table table-bordered mb-4"><tr><th>O‘quvchi</th><th>Guruh</th><th>Qarz</th><th>Amal</th></tr>
+{% for d in debtors %}
+<tr>
+  <td>{{ d.name }}</td><td>{{ d.group }}</td><td>{{ format_money(d.debt) }}</td>
+  <td class="d-flex gap-1">
+    <button type="button" class="btn btn-sm btn-outline-warning fill-call" data-student="{{ d.name }}" title="Qo‘ng‘iroq yozuvi"><i class="bi bi-telephone-plus"></i></button>
+    <form method="post" action="{{ url_for('debtors_archive_student') }}">
+      <input type="hidden" name="student_name" value="{{ d.name }}">
+      <input type="hidden" name="from_page" value="debtors">
+      <button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button>
+    </form>
+  </td>
+</tr>
+{% endfor %}
+</table>
+<table class="table"><tr><th>O‘quvchi</th><th>Status</th><th>Eslatma vaqti</th><th>Izoh</th><th>Arxiv</th></tr>
+{% for l in logs %}
+<tr>
+  <td>{{ l.student_name }}</td><td>{{ l.status }}</td><td>{{ l.reminder_at }}</td><td>{{ l.note }}</td>
+  <td>
+    <form method="post" action="{{ url_for('debtors_archive_student') }}">
+      <input type="hidden" name="student_name" value="{{ l.student_name }}">
+      <input type="hidden" name="from_page" value="debtors">
+      <button class="btn btn-sm btn-outline-danger" title="Arxiv"><i class="bi bi-archive"></i></button>
+    </form>
+  </td>
+</tr>
+{% endfor %}
+</table>
+
+<script>
+  const callStudent = document.getElementById('callStudent');
+  document.querySelectorAll('.fill-call').forEach(btn => {
+    btn.addEventListener('click', () => {
+      callStudent.value = btn.dataset.student || '';
+      callStudent.focus();
+      window.scrollTo({top: document.getElementById('callForm').offsetTop - 80, behavior: 'smooth'});
+    });
+  });
+</script>
+{% endblock %}

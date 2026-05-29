@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>To‘lov cheki: {{ student.full_name }}</h3>
+  <button class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+</div>
+<div class="card p-3 mb-3">
+  <div><b>O‘quvchi:</b> {{ student.full_name }}</div>
+  <div><b>Kurs:</b> {{ student.course_name or '-' }}</div>
+  <div><b>Kelgan sana:</b> {{ student.created_at.strftime('%Y-%m-%d %H:%M') if student.created_at else '-' }}</div>
+  <div><b>Jami qarz qoldiq:</b> <span class="text-danger">{{ format_money(debt) }}</span></div>
+</div>
+<table class="table table-striped">
+  <tr><th>Sana</th><th>Kurs</th><th>Oy</th><th>To‘lov turi</th><th>Miqdor</th></tr>
+  {% for p in payments %}
+  <tr><td>{{ p.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ p.course_name }}</td><td>{{ p.payment_month or '-' }}</td><td>{{ p.payment_type }}</td><td>{{ format_money(p.amount) }}</td></tr>
+  {% else %}<tr><td colspan="5">To‘lovlar yo‘q</td></tr>{% endfor %}
+</table>
+{% endblock %}

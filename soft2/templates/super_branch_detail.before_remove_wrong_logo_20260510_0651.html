@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .pay-table th { white-space: nowrap; }
+  .pay-table td { vertical-align: middle; }
+  .pay-actions {
+    display: grid;
+    grid-template-columns: 135px 120px 120px 240px 48px 48px;
+    gap: 7px;
+    align-items: center;
+    min-width: 760px;
+  }
+  .pay-actions .form-control,
+  .pay-actions .form-select {
+    height: 36px;
+    font-size: 14px;
+  }
+  .amount-cell {
+    font-weight: 800;
+    white-space: nowrap;
+  }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="mb-1">🏫 {{ branch.name }}</h3>
+    <div class="text-secondary small">Mas'ul: {{ branch.manager_name }} · Telefon: {{ branch.phone }}</div>
+  </div>
+  <a href="{{ url_for('super_branches') }}" class="btn btn-outline-secondary btn-sm">← Filiallarga qaytish</a>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-md-2"><div class="card p-3"><div class="text-secondary small">O‘quvchilar</div><h4>{{ stats.students }}</h4></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-secondary small">Guruhlar</div><h4>{{ stats.groups }}</h4></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-secondary small">Ustozlar</div><h4>{{ stats.teachers }}</h4></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-secondary small">To‘lovlar soni</div><h4>{{ stats.payment_count }}</h4></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-secondary small">Tushum</div><h4>{{ format_money(stats.total_payments) }}</h4></div></div>
+  <div class="col-md-2"><div class="card p-3"><div class="text-secondary small">Jami qarz</div><h4>{{ format_money(stats.total_debt) }}</h4></div></div>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Naqd</div><h5>{{ format_money(stats.cash) }}</h5></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Click</div><h5>{{ format_money(stats.click) }}</h5></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Terminal</div><h5>{{ format_money(stats.terminal) }}</h5></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Qoplanish</div><h5>{{ '%.1f'|format(stats.collection_rate) }}%</h5></div></div>
+</div>
+
+<div class="card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">💳 To‘lov qilingan o‘quvchilar ro‘yxati</h5>
+    <span class="badge bg-primary">{{ stats.payment_count }} ta to‘lov</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-sm table-striped table-hover align-middle pay-table">
+      <tr>
+        <th style="width:130px;">Sana</th>
+        <th style="width:230px;">O‘quvchi</th>
+        <th style="width:180px;">Kurs</th>
+        <th style="width:110px;">Turi</th>
+        <th style="width:130px;">Miqdor</th>
+        <th style="min-width:790px;">Tahrirlash / Amal</th>
+      </tr>
+
+      {% for p in payments %}
+      <tr>
+        <td>{{ p.created_at.strftime('%d.%m.%Y %H:%M') if p.created_at else '-' }}</td>
+        <td><b>{{ p.student_name }}</b></td>
+        <td>{{ p.course_name }}</td>
+        <td>{{ p.payment_type }}</td>
+        <td class="amount-cell">{{ format_money(p.amount) }}</td>
+        <td>
+          <form method="post" action="{{ url_for('super_payment_edit', payment_id=p.id) }}" class="pay-actions">
+            <input class="form-control form-control-sm" type="date" name="payment_date" value="{{ p.created_at.strftime('%Y-%m-%d') if p.created_at else '' }}">
+            <input class="form-control form-control-sm" type="number" step="0.01" name="amount" value="{{ p.amount }}">
+            <select class="form-select form-select-sm" name="payment_type">
+              {% for t in payment_types %}
+              <option value="{{ t }}" {% if p.payment_type == t %}selected{% endif %}>{{ t }}</option>
+              {% endfor %}
+            </select>
+            <select class="form-select form-select-sm" name="group_name">
+              {% set st = student_map.get(p.student_name) %}
+              <option value="">Guruh tanlang</option>
+              {% for g in groups %}
+              <option value="{{ g.name }}" {% if st and st.group_name == g.name %}selected{% endif %}>{{ g.name }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-sm btn-warning" title="Saqlash">💾</button>
+            <button
+              form="delete-payment-{{ p.id }}"
+              class="btn btn-sm btn-danger"
+              title="O‘chirish"
+              onclick="return confirm('Bu to‘lov butunlay o‘chirilsinmi?')"
+            >🗑️</button>
+          
+<div class="mt-3">
+  <label class="form-label">Filial logosi</label>
+  <input type="file" class="form-control" name="logo">
+</div>
+</form>
+
+
+          <form id="delete-payment-{{ p.id }}" method="post" action="{{ url_for('super_payment_delete', payment_id=p.id) }}"></form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center text-secondary py-4">To‘lovlar topilmadi</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Superadmin loglar tarixi</h3>
+<form method="get" class="row g-2 card p-3 mb-3">
+  <div class="col-md-3">
+    <select class="form-select" name="actor_id">
+      <option value="">Barcha foydalanuvchilar</option>
+      {% for u in users %}
+      <option value="{{ u.id }}" {% if request.args.get('actor_id', type=int)==u.id %}selected{% endif %}>{{ u.full_name }} ({{ u.username }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3"><input class="form-control" name="action" placeholder="Action nomi" value="{{ request.args.get('action','') }}"></div>
+  <div class="col-md-3"><input class="form-control" type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></div>
+  <div class="col-md-3"><input class="form-control" type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></div>
+</form>
+
+<div class="card p-3">
+  <table class="table table-striped table-sm">
+    <tr><th>Vaqt</th><th>Foydalanuvchi</th><th>Action</th><th>Target</th><th>Payload</th></tr>
+    {% for l in logs %}
+    <tr>
+      <td>{{ l.created_at.strftime('%Y-%m-%d %H:%M:%S') if l.created_at else '-' }}</td>
+      <td>{{ user_map.get(l.actor_user_id, 'Nomaʼlum') }}</td>
+      <td>{{ l.action }}</td>
+      <td>{{ l.target_type }}#{{ l.target_id or '-' }}</td>
+      <td>{{ l.payload or '-' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="text-secondary">Log topilmadi</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

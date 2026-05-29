@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Super Sozlamalar</h3>
+<div class="card p-3 mb-3">
+  <ul>
+    <li><a href="/reports/export/students.xlsx">Students Excel yuklab olish</a></li>
+    <li><a href="/reports/export/payments.xlsx">Payments Excel yuklab olish</a></li>
+    <li><a href="/reports/export/debtors.xlsx">Debtors Excel yuklab olish</a></li>
+    <li>Backup: <code>cp /opt/soft2/instance/crm.db /opt/soft2/backup_$(date +%F).db</code></li>
+  </ul>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h5>Cron holati</h5>
+      {% if cron_configured %}
+        <span class="badge bg-success">Sozlangan</span>
+      {% else %}
+        <span class="badge bg-danger">Sozlanmagan</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h5>Telegram holati</h5>
+      {% if telegram_configured %}
+        <span class="badge bg-success">Sozlangan</span>
+      {% else %}
+        <span class="badge bg-danger">Sozlanmagan</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<div class="card p-3">
+  <h5>Oxirgi audit loglar</h5>
+  <table class="table table-sm">
+    <tr><th>Sana</th><th>Action</th><th>Target</th><th>Payload</th></tr>
+    {% for a in last_actions %}
+    <tr>
+      <td>{{ a.created_at.strftime('%Y-%m-%d %H:%M') if a.created_at else '-' }}</td>
+      <td>{{ a.action }}</td>
+      <td>{{ a.target_type }}#{{ a.target_id or '-' }}</td>
+      <td>{{ a.payload or '-' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

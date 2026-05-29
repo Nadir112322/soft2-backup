@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+.admin-title-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;
+}
+.admin-title h3{font-weight:850;margin:0;}
+.admin-title p{margin:3px 0 0;color:#64748b;}
+.quick-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.quick-actions a{border-radius:12px;font-weight:650;}
+.stat-mini{
+  padding:16px;border-radius:18px;background:#fff;border:1px solid rgba(15,23,42,.08);
+  box-shadow:0 10px 28px rgba(15,23,42,.06);height:100%;
+}
+.stat-mini .icon{font-size:25px;margin-bottom:5px;}
+.stat-mini .label{color:#64748b;font-weight:650;font-size:14px;}
+.stat-mini .num{font-size:30px;font-weight:900;line-height:1.1;}
+.money-card{
+  border-radius:18px;padding:16px;background:linear-gradient(135deg,#ffffff,#f7fbff);
+  border:1px solid rgba(15,23,42,.08);box-shadow:0 10px 28px rgba(15,23,42,.06);
+}
+.money-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.money-box{background:#f8fafc;border-radius:14px;padding:12px;}
+.money-box span{display:block;color:#64748b;font-size:13px;}
+.money-box b{font-size:20px;}
+.chart-card{border-radius:18px;padding:16px;background:#fff;border:1px solid rgba(15,23,42,.08);}
+@media(max-width:900px){.money-grid{grid-template-columns:repeat(2,1fr)}.admin-title-row{display:block}.quick-actions{margin-top:10px}}
+</style>
+
+<div class="admin-title-row">
+  <div class="admin-title">
+    <h3>📊 Admin Dashboard</h3>
+    <p>Filial bo‘yicha asosiy ko‘rsatkichlar va tezkor monitoring</p>
+  </div>
+  <div class="quick-actions">
+    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('students') }}">🎒 O‘quvchi</a>
+    <a class="btn btn-sm btn-outline-success" href="{{ url_for('payments') }}">💳 To‘lov</a>
+    <a class="btn btn-sm btn-outline-danger" href="{{ url_for('debtors') }}">🔴 Qarzdor</a>
+    <a class="btn btn-sm btn-outline-warning" href="{{ url_for('attendance_admin') }}">✅ Davomat</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-3 col-md-6"><div class="stat-mini"><div class="icon">🎒</div><div class="label">O‘quvchilar</div><div class="num">{{ stats.students }}</div></div></div>
+  <div class="col-lg-3 col-md-6"><div class="stat-mini"><div class="icon">👥</div><div class="label">Guruhlar</div><div class="num">{{ stats.groups }}</div></div></div>
+  <div class="col-lg-3 col-md-6"><div class="stat-mini"><div class="icon">👨‍🏫</div><div class="label">Ustozlar</div><div class="num">{{ stats.teachers }}</div></div></div>
+  <div class="col-lg-3 col-md-6"><div class="stat-mini"><div class="icon">🧑‍💼</div><div class="label">Hodimlar</div><div class="num">{{ stats.staff }}</div></div></div>
+</div>
+
+<div class="money-card mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">💰 Bugungi tushum</h5>
+    <span class="badge bg-success">Bugun</span>
+  </div>
+  <div class="money-grid">
+    <div class="money-box"><span>Naqd</span><b>{{ cash }}</b></div>
+    <div class="money-box"><span>Click</span><b>{{ click }}</b></div>
+    <div class="money-box"><span>Terminal</span><b>{{ terminal }}</b></div>
+    <div class="money-box"><span>Jami</span><b>{{ total }}</b></div>
+  </div>
+</div>
+
+<div class="d-flex gap-2 mb-3 flex-wrap">
+  <a class="btn btn-outline-primary btn-sm" href="/reports/export/students.xlsx">📥 Students Excel</a>
+  <a class="btn btn-outline-success btn-sm" href="/reports/export/payments.xlsx">📥 Payments Excel</a>
+  <a class="btn btn-outline-danger btn-sm" href="/reports/export/debtors.xlsx">📥 Debtors Excel</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="chart-card">
+      <h5>📈 So‘nggi 6 oy tushum</h5>
+      <canvas id="incomeChart" height="105"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="chart-card">
+      <h5>🔴 Qarzdorlik dinamikasi</h5>
+      <canvas id="debtChart" height="105"></canvas>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const labels = {{ month_labels|tojson }};
+const incomeValues = {{ income_values|tojson }};
+const debtValues = {{ debt_values|tojson }};
+
+new Chart(document.getElementById('incomeChart'), {
+  type: 'line',
+  data: { labels, datasets: [{ label: 'Tushum', data: incomeValues, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.15)', fill: true, tension: 0.35 }] }
+});
+
+new Chart(document.getElementById('debtChart'), {
+  type: 'bar',
+  data: { labels, datasets: [{ label: 'Qarz', data: debtValues, backgroundColor: '#ef4444' }] }
+});
+</script>
+{% endblock %}

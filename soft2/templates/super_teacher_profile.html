@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="mb-1">{{ teacher.full_name }}</h3>
+    <div class="text-secondary small">Telefon: {{ teacher.phone }}</div>
+  </div>
+  <a href="{{ url_for('super_teachers') }}" class="btn btn-outline-secondary btn-sm">← Ustozlarga qaytish</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card p-3"><div class="small text-secondary">Guruhlar soni</div><h4>{{ groups|length }}</h4></div></div>
+  <div class="col-md-4"><div class="card p-3"><div class="small text-secondary">O‘quvchilar soni</div><h4>{{ students|length }}</h4></div></div>
+  <div class="col-md-4"><div class="card p-3"><div class="small text-secondary">Ustoz guruhlaridan tushum</div><h4>{{ format_money(total_paid) }}</h4></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card p-3">
+      <h5>Guruhlar</h5>
+      <table class="table table-sm">
+        <tr><th>Nomi</th><th>Kunlar</th><th>Vaqt</th><th>Status</th></tr>
+        {% for g in groups %}
+        <tr><td>{{ g.name }}</td><td>{{ g.days }}</td><td>{{ g.time_range }}</td><td>{{ g.status }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-3">
+      <h5>O‘quvchilar</h5>
+      <table class="table table-sm">
+        <tr><th>FISH</th><th>Telefon</th><th>Status</th></tr>
+        {% for s in students %}
+        <tr><td>{{ s.full_name }}</td><td>{{ s.phone }}</td><td>{{ s.status }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

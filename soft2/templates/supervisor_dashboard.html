@@ -1,0 +1,78 @@
+{% extends 'supervisor_base.html' %}
+{% block content %}
+<h3 class="mb-1">📊 Supervisor Dashboard</h3>
+<p class="text-secondary mb-3">Biriktirilgan filiallar bo‘yicha kengaytirilgan monitoring</p>
+
+<div class="row g-2 mb-3">
+  <div class="col-md-3"><div class="card p-3"><small>Filiallar</small><h4>{{ stats.branches }}</h4><span>Aktiv filiallar</span></div></div>
+  <div class="col-md-3"><div class="card p-3"><small>Aktiv o‘quvchilar</small><h4>{{ stats.students }}</h4><span>Guruhlar: {{ stats.groups }}</span></div></div>
+  <div class="col-md-3"><div class="card p-3"><small>O‘qituvchilar</small><h4>{{ stats.teachers }}</h4><span>Qarzdorlar: {{ stats.debtors }}</span></div></div>
+  <div class="col-md-3"><div class="card p-3"><small>Jami tushum</small><h4>{{ format_money(stats.payments) }}</h4><span>Bugun: {{ format_money(stats.today_payments) }}</span></div></div>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-md-3"><div class="card p-3"><small>Shu oy tushum</small><h4>{{ format_money(stats.month_payments) }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3"><small>Kutilgan summa</small><h4>{{ format_money(stats.expected) }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3"><small>Jami qarz</small><h4>{{ format_money(stats.debt) }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3"><small>Qoplanish</small><h4>{{ stats.rate }}%</h4></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card p-3">
+      <h5>Filiallar bo‘yicha tushum</h5>
+      <canvas id="payChart" height="90"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-3">
+      <h5>Filiallar bo‘yicha qarz</h5>
+      <canvas id="debtChart" height="180"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3">
+  <h5>🏫 Biriktirilgan filiallar</h5>
+  <div class="table-responsive">
+    <table class="table table-bordered align-middle">
+      <tr>
+        <th>Filial</th><th>O‘quvchilar</th><th>Guruhlar</th><th>Ustozlar</th>
+        <th>Bugun</th><th>Shu oy</th><th>Jami tushum</th><th>Kutilgan</th><th>Qarzdorlar</th><th>Qarz</th><th>Qoplanish</th>
+      </tr>
+      {% for r in rows %}
+      <tr>
+        <td><b>{{ r.branch.name }}</b></td>
+        <td>{{ r.students }}</td>
+        <td>{{ r.groups }}</td>
+        <td>{{ r.teachers }}</td>
+        <td>{{ format_money(r.today) }}</td>
+        <td>{{ format_money(r.month) }}</td>
+        <td>{{ format_money(r.payments) }}</td>
+        <td>{{ format_money(r.expected) }}</td>
+        <td>{{ r.debtors }}</td>
+        <td>{{ format_money(r.debt) }}</td>
+        <td>{{ r.rate }}%</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<script>
+new Chart(document.getElementById('payChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ branch_names|tojson }},
+    datasets: [{ label: 'Tushum', data: {{ branch_payments|tojson }}, backgroundColor: '#16a34a' }]
+  }
+});
+new Chart(document.getElementById('debtChart'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ branch_names|tojson }},
+    datasets: [{ label: 'Qarz', data: {{ branch_debts|tojson }}, backgroundColor: ['#ef4444','#f97316','#eab308','#2563eb'] }]
+  }
+});
+</script>
+{% endblock %}

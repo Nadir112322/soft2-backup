@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Davomat</h3>
+  <span class="badge bg-secondary">{{ attendance_date }}</span>
+</div>
+
+<div class="card p-3 mb-3">
+  <div><b>Ustoz:</b> {{ teacher.full_name }}</div>
+  <form method="get" class="row g-2 mt-2">
+    <div class="col-md-6">
+      <select class="form-select" name="group_id" onchange="this.form.submit()">
+        <option value="">Guruhni tanlang</option>
+        {% for g in groups %}
+        <option value="{{ g.id }}" {% if selected_group and selected_group.id == g.id %}selected{% endif %}>{{ g.name }} ({{ g.days }} / {{ g.time_range }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-primary w-100">Ochish</button></div>
+  </form>
+</div>
+
+{% if selected_group %}
+<div class="card p-3">
+  <h5>{{ selected_group.name }} guruhi o‘quvchilari</h5>
+  <table class="table table-striped align-middle">
+    <tr><th>FISH</th><th>Guruh</th><th>Belgilang</th></tr>
+    {% for s in students %}
+    {% set row = attendance_map.get(s.id) %}
+    <tr>
+      <td>{{ s.full_name }}</td>
+      <td>{{ selected_group.name }}</td>
+      <td>
+        {% if row %}
+          {% if row.status == 'present' %}
+            <span class="badge bg-success">+ Saqlangan</span>
+          {% else %}
+            <span class="badge bg-danger">- Saqlangan</span>
+            <small class="text-muted d-block">{{ row.note }}</small>
+          {% endif %}
+        {% else %}
+          <form method="post" action="{{ url_for('teacher_attendance_mark', group_id=selected_group.id) }}" class="d-flex flex-wrap gap-2">
+            <input type="hidden" name="student_id" value="{{ s.id }}">
+            <input class="form-control form-control-sm" style="max-width:220px" type="text" name="note" placeholder="- bosilganda sabab yozing">
+            <button class="btn btn-sm btn-success" type="submit" name="mark" value="present">+</button>
+            <button class="btn btn-sm btn-danger" type="submit" name="mark" value="absent">-</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="3" class="text-secondary">Bu guruhda o‘quvchi yo‘q</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

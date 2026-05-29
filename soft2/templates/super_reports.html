@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3 class="mb-1">📈 Hisobotlar</h3>
+<p class="text-secondary mb-3">Filiallar kesimida o‘quvchi, tushum, qarz va qoplanish ko‘rsatkichlari</p>
+
+<div class="row g-2 mb-3">
+  <div class="col-md-2"><div class="card p-3"><small>Filiallar</small><h5>{{ summary.branches }}</h5></div></div>
+  <div class="col-md-2"><div class="card p-3"><small>O‘quvchilar</small><h5>{{ summary.students }}</h5></div></div>
+  <div class="col-md-2"><div class="card p-3"><small>Guruhlar</small><h5>{{ summary.groups }}</h5></div></div>
+  <div class="col-md-2"><div class="card p-3"><small>Ustozlar</small><h5>{{ summary.teachers }}</h5></div></div>
+  <div class="col-md-2"><div class="card p-3"><small>Tushum</small><h5>{{ format_money(summary.payments) }}</h5></div></div>
+  <div class="col-md-2"><div class="card p-3"><small>Qoplanish</small><h5>{{ '%.1f'|format(summary.rate) }}%</h5></div></div>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-md-4"><div class="card p-3"><small>Kutilgan summa</small><h5>{{ format_money(summary.expected) }}</h5></div></div>
+  <div class="col-md-4"><div class="card p-3"><small>Jami qarz</small><h5>{{ format_money(summary.debt) }}</h5></div></div>
+  <div class="col-md-4"><div class="card p-3"><small>Qarzdorlar</small><h5>{{ summary.debtors }}</h5></div></div>
+</div>
+
+<form method="get" class="card p-3 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><input class="form-control" type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></div>
+    <div class="col-md-3"><input class="form-control" type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></div>
+    <div class="col-md-4">
+      <select class="form-select" name="branch_id">
+        <option value="">Barcha filiallar</option>
+        {% for b in branches %}
+        <option value="{{ b.id }}" {% if selected_branch == b.id %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">OK</button></div>
+  </div>
+</form>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-bordered align-middle">
+      <tr>
+        <th>Filial</th><th>O‘quvchilar</th><th>Guruhlar</th><th>Ustozlar</th>
+        <th>To‘lov soni</th><th>Kutilayotgan</th><th>Tushum</th><th>Qarz</th><th>Qarzdor</th><th>Yig‘im %</th><th></th>
+      </tr>
+      {% for r in rows %}
+      <tr>
+        <td><b>{{ r.branch }}</b></td>
+        <td>{{ r.students }}</td>
+        <td>{{ r.groups }}</td>
+        <td>{{ r.teachers }}</td>
+        <td>{{ r.payments_count }}</td>
+        <td>{{ format_money(r.expected) }}</td>
+        <td>{{ format_money(r.payments) }}</td>
+        <td>{{ format_money(r.debt) }}</td>
+        <td>{{ r.debtors }}</td>
+        <td>{{ '%.1f'|format(r.rate) }}%</td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('super_branch_detail', branch_id=r.id) }}">Ko‘rish</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

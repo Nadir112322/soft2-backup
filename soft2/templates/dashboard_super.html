@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3 class="mb-1">Boshqaruvchi Dashboard</h3>
+<p class="text-secondary mb-3">Barcha filiallar bo‘yicha kengaytirilgan monitoring</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Filiallar</div><h4>{{ totals.branches }}</h4><div class="small text-secondary">Aktiv: {{ totals.active_branches }} / Arxiv: {{ totals.archived_branches }}</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Aktiv o‘quvchilar</div><h4>{{ totals.students }}</h4><div class="small text-secondary">Guruhlar: {{ totals.groups }}</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">O‘qituvchilar</div><h4>{{ totals.teachers }}</h4><div class="small text-secondary">Qarzdorlar: {{ totals.debtors_count }}</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Jami tushum</div><h4>{{ format_money(totals.payments) }}</h4><div class="small text-secondary">Bugun: {{ format_money(totals.payments_today) }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Shu oy tushum</div><h4>{{ format_money(totals.payments_month) }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Kutilgan summa</div><h4>{{ format_money(totals.expected) }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Jami qarz</div><h4>{{ format_money(totals.debt) }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-secondary small">Qoplanish</div><h4>{{ '%.1f'|format(totals.collection_rate) }}%</h4></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card p-3"><h5>Filiallar bo‘yicha tushum</h5><canvas id="incomeChart" height="110"></canvas></div></div>
+  <div class="col-lg-4"><div class="card p-3"><h5>Filiallar bo‘yicha qarz</h5><canvas id="debtChart" height="110"></canvas></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card p-3"><h5>Filiallar bo‘yicha o‘quvchilar</h5><canvas id="studentsChart" height="90"></canvas></div></div>
+  <div class="col-lg-4"><div class="card p-3"><h6>Eng ko‘p qarzdor filiallar</h6>{% for b in top_debtors %}<div class="d-flex justify-content-between small mb-1"><span>{{ b.name }}</span><b>{{ b.debtors_count }} ta</b></div>{% endfor %}</div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card p-3"><h6>Top tushum filiallar</h6>{% for b in top_income %}<div class="d-flex justify-content-between small mb-1"><span>{{ b.name }}</span><b>{{ format_money(b.payments) }}</b></div>{% endfor %}</div></div>
+  <div class="col-lg-6"><div class="card p-3"><h6>Top qarzdor filiallar</h6>{% for b in top_debt %}<div class="d-flex justify-content-between small mb-1"><span>{{ b.name }}</span><b>{{ format_money(b.debt) }}</b></div>{% endfor %}</div></div>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+  <a class="btn btn-outline-primary btn-sm" href="/reports/export/students.xlsx">Students Excel</a>
+  <a class="btn btn-outline-primary btn-sm" href="/reports/export/payments.xlsx">Payments Excel</a>
+  <a class="btn btn-outline-primary btn-sm" href="/reports/export/debtors.xlsx">Debtors Excel</a>
+</div>
+
+<div class="card p-2"><div class="table-responsive">
+<table class="table table-bordered align-middle mb-0">
+<tr><th>Filial</th><th>Status</th><th>O‘quvchi</th><th>Guruh</th><th>O‘qituvchi</th><th>Tushum</th><th>Bugun</th><th>Qarz</th><th>Qarzdor</th><th>Qoplanish</th><th></th></tr>
+{% for b in branches %}
+<tr>
+<td>{{ b.name }}</td>
+<td>{% if b.status == 'Arxiv' %}<span class="badge bg-secondary">Arxiv</span>{% else %}<span class="badge bg-success">Aktiv</span>{% endif %}</td>
+<td>{{ b.students }}</td><td>{{ b.groups }}</td><td>{{ b.teachers }}</td>
+<td>{{ format_money(b.payments) }}</td><td>{{ format_money(b.today_payments) }}</td>
+<td>{{ format_money(b.debt) }}</td><td>{{ b.debtors_count }}</td><td>{{ '%.1f'|format(b.collection_rate) }}%</td>
+<td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('super_branch_detail', branch_id=b.id) }}">Ko‘rish</a></td>
+</tr>
+{% endfor %}
+</table>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const labels = {{ branch_labels|tojson }};
+const payments = {{ branch_payments|tojson }};
+const debts = {{ branch_debts|tojson }};
+const students = {{ branch_students|tojson }};
+
+new Chart(document.getElementById('incomeChart'), {type:'bar', data:{labels:labels, datasets:[{label:'Tushum', data:payments, backgroundColor:'#16a34a'}]}});
+new Chart(document.getElementById('debtChart'), {type:'doughnut', data:{labels:labels, datasets:[{label:'Qarz', data:debts, backgroundColor:['#ef4444','#f97316','#eab308','#06b6d4','#8b5cf6','#22c55e']}]}});
+new Chart(document.getElementById('studentsChart'), {type:'bar', data:{labels:labels, datasets:[{label:'O‘quvchilar', data:students, backgroundColor:'#2563eb'}]}});
+</script>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3 class="mb-1">👥 Adminlar, Supervisorlar va Filial direktorlar</h3>
+<p class="text-secondary mb-3">Foydalanuvchilar, filiallar va dostup nazorati</p>
+
+<form method="post" class="card p-3 mb-3">
+  <h5>➕ Yangi foydalanuvchi qo‘shish</h5>
+  <div class="row g-2 mb-2">
+    <div class="col-md-3"><input class="form-control" name="full_name" placeholder="FISH" required></div>
+    <div class="col-md-2"><input class="form-control" name="username" placeholder="Login" required></div>
+    <div class="col-md-2"><input class="form-control" name="password" placeholder="Parol" required></div>
+    <div class="col-md-2">
+      <select class="form-select" name="role" id="roleSelect" onchange="toggleRoleBlocks()">
+        <option value="admin">Admin</option>
+        <option value="supervisor">Supervisor</option>
+          <option value="director">Filial direktori</option>
+      </select>
+    </div>
+    <div class="col-md-3"><button class="btn btn-success w-100">Yaratish</button></div>
+  </div>
+
+  <div id="adminBlock" class="border rounded p-2 mb-2">
+    <b>Admin uchun filial:</b>
+    <select class="form-select mt-1" name="branch_id">
+      {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+    </select>
+    <div class="mt-2 small">
+      <b>Dostuplar:</b><br>
+      {% for m in admin_modules %}
+      <label class="me-3 mb-1"><input type="checkbox" name="permissions" value="{{ m }}" checked> {{ m }}</label>
+      {% endfor %}
+
+      {% for x in ['branches','admins','logs','finance','backdate_payments'] %}
+      {% if x not in admin_modules %}
+      <label class="me-3 mb-1"><input type="checkbox" name="permissions" value="{{ x }}" checked> {{ x }}</label>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div id="supervisorBlock" class="border rounded p-2 mb-2" style="display:none">
+    <b>Supervisor / Filial direktori filiallari:</b><br>
+    {% for b in branches %}
+    <label class="me-3 mb-1"><input type="checkbox" name="allowed_branches" value="{{ b.id }}"> {{ b.name }}</label>
+    {% endfor %}
+    <hr>
+    <b>Supervisor / Filial direktori dostuplari:</b><br>
+    {% for m in admin_modules %}
+    <label class="me-3 mb-1"><input type="checkbox" name="supervisor_permissions" value="{{ m }}" checked> {{ m }}</label>
+    {% endfor %}
+
+    {% for x in ['branches','admins','logs','finance','backdate_payments'] %}
+    {% if x not in admin_modules %}
+    <label class="me-3 mb-1"><input type="checkbox" name="supervisor_permissions" value="{{ x }}" checked> {{ x }}</label>
+    {% endif %}
+    {% endfor %}
+  </div>
+</form>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-bordered align-middle">
+      <tr>
+        <th>Foydalanuvchi</th><th>Role</th><th>Login</th><th>Filiallar</th>
+        <th>Dostuplar</th><th>Qabul qilgan</th><th>Filiallar jami</th>
+        <th>Amal</th>
+      </tr>
+      {% for r in rows %}
+      <tr>
+        <td><b>{{ r.admin.full_name }}</b></td>
+        <td>
+          {% if r.admin.role == 'supervisor' %}
+            <span class="badge bg-primary">Supervisor</span>
+          {% elif r.admin.role == 'director' %}
+            <span class="badge bg-warning text-dark">Filial direktori</span>
+          {% else %}
+            <span class="badge bg-success">Admin</span>
+          {% endif %}
+        </td>
+        <td>{{ r.admin.username }}</td>
+        <td>
+          {% for b in r.branches %}
+            <span class="badge bg-info text-dark mb-1">{{ b.name }}</span>
+          {% else %}
+            <span class="text-secondary">-</span>
+          {% endfor %}
+        </td>
+        <td>
+          {% for m in r.permissions %}
+            <span class="badge bg-success mb-1">{{ m }}</span>
+          {% else %}
+            <span class="text-secondary">-</span>
+          {% endfor %}
+        </td>
+        <td>{{ format_money(r.accepted) }}</td>
+        <td>{{ format_money(r.branch_total) }}</td>
+        <td>
+          <details>
+            <summary class="btn btn-sm btn-outline-primary">Boshqarish</summary>
+            <div class="card p-2 mt-2" style="min-width:460px">
+              <form method="post" action="{{ url_for('super_admin_user_edit', user_id=r.admin.id) }}">
+                <div class="row g-1 mb-2">
+                  <div class="col-6">
+                    <input class="form-control form-control-sm" name="full_name" value="{{ r.admin.full_name }}">
+                  </div>
+                  <div class="col-6">
+                    <input class="form-control form-control-sm" name="username" value="{{ r.admin.username }}">
+                  </div>
+                </div>
+
+                <select class="form-select form-select-sm mb-2" name="role">
+                  <option value="admin" {% if r.admin.role == 'admin' %}selected{% endif %}>Admin</option>
+                  <option value="supervisor" {% if r.admin.role == 'supervisor' %}selected{% endif %}>Supervisor</option>
+                    <option value="director" {% if r.admin.role == 'director' %}selected{% endif %}>Filial direktori</option>
+                </select>
+
+                <div class="border rounded p-2 mb-2 small">
+                  <b>Admin filiali:</b>
+                  <select class="form-select form-select-sm mt-1" name="branch_id">
+                    {% for b in branches %}
+                    <option value="{{ b.id }}" {% if r.admin.branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <div class="mt-2">
+                    {% for m in admin_modules %}
+                    <label class="me-2 mb-1">
+                      <input type="checkbox" name="permissions" value="{{ m }}" {% if m in r.permissions %}checked{% endif %}> {{ m }}
+                    </label>
+                    {% endfor %}
+
+                    {% for x in ['branches','admins','logs','finance','backdate_payments'] %}
+                    {% if x not in admin_modules %}
+                    <label class="me-2 mb-1">
+                      <input type="checkbox" name="permissions" value="{{ x }}" {% if x in r.permissions %}checked{% endif %}> {{ x }}
+                    </label>
+                    {% endif %}
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div class="border rounded p-2 mb-2 small">
+                  <b>Supervisor / Filial direktori filiallari:</b><br>
+                  {% for b in branches %}
+                  <label class="me-2 mb-1">
+                    <input type="checkbox" name="allowed_branches" value="{{ b.id }}" {% if b.id in r.allowed_ids %}checked{% endif %}> {{ b.name }}
+                  </label>
+                  {% endfor %}
+                  <hr class="my-2">
+                  <b>Supervisor / Filial direktori dostuplari:</b><br>
+                  {% for m in admin_modules %}
+                  <label class="me-2 mb-1">
+                    <input type="checkbox" name="supervisor_permissions" value="{{ m }}" {% if m in r.permissions %}checked{% endif %}> {{ m }}
+                  </label>
+                  {% endfor %}
+
+                  {% for x in ['branches','admins','logs','finance','backdate_payments'] %}
+                  {% if x not in admin_modules %}
+                  <label class="me-2 mb-1">
+                    <input type="checkbox" name="supervisor_permissions" value="{{ x }}" {% if x in r.permissions %}checked{% endif %}> {{ x }}
+                  </label>
+                  {% endif %}
+                  {% endfor %}
+                </div>
+
+                <button class="btn btn-sm btn-warning w-100">Saqlash</button>
+              </form>
+
+              <form method="post" action="{{ url_for('super_admin_user_password', user_id=r.admin.id) }}" class="mt-2">
+                <div class="input-group input-group-sm">
+                  <input class="form-control" name="new_password" placeholder="Yangi parol">
+                  <button class="btn btn-outline-primary">Parol</button>
+                </div>
+              </form>
+
+              <form method="post" action="{{ url_for('super_admin_user_delete', user_id=r.admin.id) }}" class="mt-2" onsubmit="return confirm('O‘chirilsinmi?')">
+                <button class="btn btn-sm btn-danger w-100">O‘chirish</button>
+              </form>
+            </div>
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<script>
+function toggleRoleBlocks(){
+  const role=document.getElementById('roleSelect').value;
+  document.getElementById('adminBlock').style.display = role==='admin' ? 'block' : 'none';
+  document.getElementById('supervisorBlock').style.display = (role==='supervisor' || role==='director') ? 'block' : 'none';
+}
+toggleRoleBlocks();
+</script>
+{% endblock %}

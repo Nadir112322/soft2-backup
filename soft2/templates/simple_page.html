@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>{{ title }}</h3>
+{% if archived_students is defined %}
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-3"><input class="form-control" type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></div>
+  <div class="col-md-3"><input class="form-control" type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary" title="Filtrlash"><i class="bi bi-funnel"></i></button></div>
+</form>
+<div class="card p-3">
+  <table class="table table-striped">
+    <tr><th>FISH</th><th>Telefon</th><th>Status</th><th>Kurs</th><th>Guruh</th><th>Qaytarish</th></tr>
+    {% for s in archived_students %}
+    <tr>
+      <td>{{ s.full_name }}</td>
+      <td>{{ s.phone }}</td>
+      <td><span class="badge text-bg-secondary">{{ s.status }}</span></td>
+      <td>{{ s.course_name or '-' }}</td>
+      <td>{{ s.group_name or '-' }}</td>
+      <td>
+        <form method="post" action="{{ url_for('student_restore', student_id=s.id) }}">
+          <button class="btn btn-sm btn-success" title="Qaytarish"><i class="bi bi-arrow-counterclockwise"></i></button>
+        </form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="text-secondary">Arxiv bo‘sh</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card p-3 mt-3">
+  <h5>Arxivdagi hodimlar</h5>
+  <table class="table table-striped">
+    <tr><th>FISH</th><th>Telefon</th><th>Lavozim</th><th>Qaytarish</th></tr>
+    {% for st in archived_staff %}
+    <tr>
+      <td>{{ st.full_name }}</td><td>{{ st.phone }}</td><td>{{ st.position or '-' }}</td>
+      <td>
+        <form method="post" action="{{ url_for('staff_restore', staff_id=st.id) }}">
+          <button class="btn btn-sm btn-success" title="Qaytarish"><i class="bi bi-arrow-counterclockwise"></i></button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="text-secondary">Arxivdagi hodim yo‘q</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="text-secondary">{{ text }}</p>
+{% endif %}
+{% endblock %}
