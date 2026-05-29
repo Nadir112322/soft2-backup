@@ -112,9 +112,9 @@ body{
 </a>
 {% endif %}
 
-{% if not perms or 'payments' in perms %}
-<a class="{% if request.endpoint in ['director_finance','director_payments','director_today'] %}active{% endif %}" href="{{ url_for('director_finance') }}">
-💳 To‘lovlar
+{% if not perms or 'payments' in perms or 'finance' in perms %}
+<a class="{% if request.endpoint in ['director_finance','director_payments','director_today','director_branch_detail'] %}active{% endif %}" href="{{ url_for('director_finance') }}">
+💰 Moliya / To‘lovlar
 </a>
 {% endif %}
 

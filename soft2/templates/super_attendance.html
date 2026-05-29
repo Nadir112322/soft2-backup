@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends layout_template|default('base.html') %}
 {% block content %}
 <style>
   .attendance-title {
@@ -46,7 +46,7 @@
   }
 </style>
 
-<h3 class="attendance-title">Superadmin: Davomat nazorati</h3>
+<h3 class="attendance-title">{{ page_title|default('Superadmin: Davomat nazorati') }}</h3>
 
 <form method="get" class="card filter-card p-3 mb-3">
   <div class="row g-2 align-items-end">
@@ -127,7 +127,7 @@
             <div class="note-box">{{ r.note or '-' }}</div>
           </td>
           <td>
-            <form method="post" action="{{ url_for('super_attendance_edit', attendance_id=r.id) }}" class="edit-form">
+            <form method="post" action="{{ url_for(edit_endpoint|default('super_attendance_edit'), attendance_id=r.id) }}" class="edit-form">
               <select class="form-select form-select-sm" name="status">
                 <option value="present" {% if r.status == 'present' %}selected{% endif %}>Qatnashdi</option>
                 <option value="absent" {% if r.status == 'absent' %}selected{% endif %}>Kelmagan</option>
