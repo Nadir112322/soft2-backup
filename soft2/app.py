@@ -7,7 +7,7 @@ from functools import wraps
 
 from flask import Flask, flash, redirect, render_template, render_template_string, render_template_string, request, session, url_for, send_file, jsonify
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.utils import secure_filename
 from werkzeug.security import check_password_hash, generate_password_hash
 from openpyxl import Workbook
@@ -46,6 +46,13 @@ ENDPOINT_MODULE_MAP = {
     'settings_admin': 'settings',
     'groups': 'settings',
     'test': 'test',
+    'teacher_attendance': 'attendance',
+    'teacher_attendance_mark': 'attendance',
+    'supervisor_dashboard': 'dashboard',
+    'supervisor_teachers': 'staff',
+    'supervisor_attendance': 'attendance',
+    'supervisor_finance': 'payments',
+    'supervisor_reports': 'reports',
     'director_dashboard': 'dashboard',
     'director_students': 'students',
     'director_payments': 'payments',
@@ -397,6 +404,22 @@ def create_app():
         return perms if perms else set(ADMIN_MODULES)
 
     def first_allowed_endpoint(perms):
+        if session.get('role') == 'supervisor':
+            module_to_endpoint = {
+                'dashboard': 'supervisor_dashboard',
+                'students': 'supervisor_finance',
+                'payments': 'supervisor_finance',
+                'debtors': 'supervisor_reports',
+                'attendance': 'supervisor_attendance',
+                'staff': 'supervisor_teachers',
+                'reports': 'supervisor_reports',
+                'finance': 'supervisor_finance',
+            }
+            for module in ADMIN_MODULES:
+                if module in perms:
+                    return module_to_endpoint.get(module, 'supervisor_dashboard')
+            return 'supervisor_dashboard'
+
         if session.get('role') == 'director':
             module_to_endpoint = {
                 'dashboard': 'director_dashboard',
@@ -432,6 +455,35 @@ def create_app():
         if session.get('role') == 'super_admin':
             return request.args.get('branch_id', type=int)
         return session.get('branch_id')
+
+    def parse_allowed_branch_ids(user=None):
+        raw = (user.allowed_branches or '') if user else ''
+        ids = []
+        for x in raw.split(','):
+            x = x.strip()
+            if x.isdigit():
+                ids.append(int(x))
+        return ids
+
+    def course_group_from_form(branch_id, course_key='course_id', group_key='group_id'):
+        course = Course.query.filter_by(id=request.form.get(course_key, type=int), branch_id=branch_id).first()
+        group = Group.query.filter_by(id=request.form.get(group_key, type=int), branch_id=branch_id).first()
+        return course, group
+
+    def add_enrollment_for_student(student, course, group, fee=None, start_date=None, end_date=None, status='Aktiv'):
+        if not course or not group:
+            return None
+        enrollment = Enrollment(
+            student_id=student.id,
+            course_name=course.name,
+            group_name=group.name,
+            fee=(fee if fee is not None else course.price) or 0,
+            start_date=start_date,
+            end_date=end_date,
+            status=status or 'Aktiv',
+        )
+        db.session.add(enrollment)
+        return enrollment
 
     @app.route('/bootstrap')
     def bootstrap():
@@ -581,10 +633,253 @@ def create_app():
         )
 
     @app.route('/admin/students', methods=['GET', 'POST'])
-    @app.route('/admin/students', methods=['GET', 'POST'])
     @login_required('admin')
     def students():
-        return redirect(url_for('payments'))
+        branch_id = current_branch_id()
+        if request.method == 'POST':
+            course, group = course_group_from_form(branch_id)
+            if not course or not group:
+                flash('Kurs va guruhni to‘g‘ri tanlang.', 'warning')
+                return redirect(url_for('students'))
+
+            fee = request.form.get('fee', type=float)
+            s = Student(
+                full_name=request.form['full_name'].strip(),
+                age=request.form.get('age', type=int),
+                phone=request.form['phone'].strip(),
+                parent_name=request.form.get('parent_name', '').strip(),
+                address=request.form.get('address', '').strip(),
+                school=request.form.get('school', '').strip(),
+                note=request.form.get('note', '').strip(),
+                status=request.form.get('status', 'Aktiv'),
+                course_name=course.name,
+                group_name=group.name,
+                fee=(fee if fee is not None else course.price) or 0,
+                start_date=parse_date(request.form.get('start_date')),
+                end_date=parse_date(request.form.get('end_date')),
+                branch_id=branch_id,
+            )
+            db.session.add(s)
+            db.session.flush()
+            add_enrollment_for_student(s, course, group, s.fee, s.start_date, s.end_date, s.status)
+
+            extra_courses = request.form.getlist('extra_course_id[]')
+            extra_groups = request.form.getlist('extra_group_id[]')
+            extra_fees = request.form.getlist('extra_fee[]')
+            extra_starts = request.form.getlist('extra_start_date[]')
+            extra_ends = request.form.getlist('extra_end_date[]')
+            extra_statuses = request.form.getlist('extra_status[]')
+            for i, course_id in enumerate(extra_courses):
+                group_id = extra_groups[i] if i < len(extra_groups) else ''
+                if not course_id or not group_id:
+                    continue
+                c = Course.query.filter_by(id=int(course_id), branch_id=branch_id).first() if str(course_id).isdigit() else None
+                g = Group.query.filter_by(id=int(group_id), branch_id=branch_id).first() if str(group_id).isdigit() else None
+                try:
+                    e_fee = float(extra_fees[i]) if i < len(extra_fees) and extra_fees[i] else (c.price if c else 0)
+                except ValueError:
+                    e_fee = c.price if c else 0
+                add_enrollment_for_student(
+                    s, c, g, e_fee,
+                    parse_date(extra_starts[i]) if i < len(extra_starts) else None,
+                    parse_date(extra_ends[i]) if i < len(extra_ends) else None,
+                    extra_statuses[i] if i < len(extra_statuses) and extra_statuses[i] else 'Aktiv',
+                )
+
+            db.session.commit()
+            log_action('student_created', 'student', s.id, f'name={s.full_name};branch={branch_id}')
+            flash('O‘quvchi saqlandi.', 'success')
+            return redirect(url_for('students'))
+
+        q = request.args.get('q', '').strip()
+        date_from = request.args.get('date_from', '').strip()
+        date_to = request.args.get('date_to', '').strip()
+        status = request.args.get('status', '').strip()
+        selected_group = request.args.get('group', '').strip()
+        query = Student.query.filter_by(branch_id=branch_id)
+        if q:
+            query = query.filter(Student.full_name.ilike(f'%{q}%'))
+        if date_from:
+            query = query.filter(Student.created_at >= datetime.strptime(date_from, '%Y-%m-%d'))
+        if date_to:
+            query = query.filter(Student.created_at <= datetime.strptime(date_to + ' 23:59:59', '%Y-%m-%d %H:%M:%S'))
+        if status:
+            query = query.filter(Student.status == status)
+        if selected_group:
+            enrollment_ids = [e.student_id for e in Enrollment.query.filter_by(group_name=selected_group).all()]
+            query = query.filter(db.or_(Student.group_name == selected_group, Student.id.in_(enrollment_ids)))
+
+        students_data = query.order_by(Student.id.desc()).all()
+        student_rows = []
+        for s in students_data:
+            enrollments = Enrollment.query.filter_by(student_id=s.id).all()
+            active_enrollments = [e for e in enrollments if (e.status or 'Aktiv') != 'Arxiv']
+            summa = sum((e.fee or 0) for e in active_enrollments) or (s.fee or 0)
+            group_names = [e.group_name for e in active_enrollments if e.group_name]
+            student_rows.append({
+                'student': s,
+                'summa': summa,
+                'skidka': 0,
+                'group_display': ', '.join(dict.fromkeys(group_names)) or s.group_name or '-',
+            })
+
+        groups = Group.query.filter_by(branch_id=branch_id).order_by(Group.name.asc()).all()
+        selected_group_count = sum(1 for row in student_rows if selected_group and selected_group in (row['group_display'] or ''))
+        return render_template(
+            'students.html',
+            student_rows=student_rows,
+            statuses=STUDENT_STATUSES,
+            groups=groups,
+            courses=Course.query.filter_by(branch_id=branch_id).order_by(Course.name.asc()).all(),
+            selected_group=selected_group,
+            selected_group_count=selected_group_count,
+            all_student_names=[s.full_name for s in Student.query.filter_by(branch_id=branch_id).order_by(Student.full_name.asc()).all()],
+        )
+
+    @app.get('/admin/students/<int:student_id>')
+    @login_required('admin')
+    def student_profile(student_id: int):
+        branch_id = current_branch_id()
+        student = Student.query.filter_by(id=student_id, branch_id=branch_id).first_or_404()
+        date_from = request.args.get('date_from', '').strip()
+        date_to = request.args.get('date_to', '').strip()
+        pay_query = Payment.query.filter_by(branch_id=branch_id, student_name=student.full_name).filter(Payment.status != 'Arxiv')
+        att_query = Attendance.query.filter_by(branch_id=branch_id, student_id=student.id)
+        if date_from:
+            parsed = parse_date(date_from)
+            pay_query = pay_query.filter(Payment.created_at >= datetime.combine(parsed, datetime.min.time()))
+            att_query = att_query.filter(Attendance.attendance_date >= parsed)
+        if date_to:
+            parsed = parse_date(date_to)
+            pay_query = pay_query.filter(Payment.created_at <= datetime.strptime(date_to + ' 23:59:59', '%Y-%m-%d %H:%M:%S'))
+            att_query = att_query.filter(Attendance.attendance_date <= parsed)
+        enrollments = Enrollment.query.filter_by(student_id=student.id).order_by(Enrollment.id.desc()).all()
+        active_enrollments = [e for e in enrollments if (e.status or 'Aktiv') != 'Arxiv']
+        total_fee = sum((e.fee or 0) for e in active_enrollments) or (student.fee or 0)
+        payments_data = pay_query.order_by(Payment.created_at.desc()).all()
+        total_paid = sum((p.amount or 0) for p in payments_data)
+        return render_template(
+            'student_profile.html',
+            student=student,
+            enrollments=enrollments,
+            payments=payments_data,
+            attendance_rows=att_query.order_by(Attendance.attendance_date.desc()).limit(200).all(),
+            total_fee=total_fee,
+            total_paid=total_paid,
+            debt=max(total_fee - total_paid, 0),
+            courses=Course.query.filter_by(branch_id=branch_id).order_by(Course.name.asc()).all(),
+            groups=Group.query.filter_by(branch_id=branch_id).order_by(Group.name.asc()).all(),
+            statuses=STUDENT_STATUSES,
+            selected_date_from=date_from,
+            selected_date_to=date_to,
+        )
+
+    @app.post('/admin/students/<int:student_id>/edit')
+    @login_required('admin')
+    def student_edit(student_id: int):
+        branch_id = current_branch_id()
+        student = Student.query.filter_by(id=student_id, branch_id=branch_id).first_or_404()
+        old_name = student.full_name
+        student.full_name = request.form.get('full_name', student.full_name).strip() or student.full_name
+        student.age = request.form.get('age', type=int)
+        student.phone = request.form.get('phone', student.phone).strip() or student.phone
+        student.parent_name = request.form.get('parent_name', student.parent_name).strip()
+        student.address = request.form.get('address', student.address).strip()
+        student.school = request.form.get('school', student.school).strip()
+        student.note = request.form.get('stop_reason') or request.form.get('note', student.note).strip()
+        student.status = request.form.get('status', student.status)
+        course, group = course_group_from_form(branch_id)
+        if course:
+            student.course_name = course.name
+        if group:
+            student.group_name = group.name
+        student.fee = request.form.get('fee', type=float) or student.fee or 0
+        student.start_date = parse_date(request.form.get('start_date'))
+        student.end_date = parse_date(request.form.get('end_date'))
+        if old_name != student.full_name:
+            Payment.query.filter_by(branch_id=branch_id, student_name=old_name).update({'student_name': student.full_name}, synchronize_session=False)
+
+        extra_course = Course.query.filter_by(id=request.form.get('extra_course_id', type=int), branch_id=branch_id).first()
+        extra_group = Group.query.filter_by(id=request.form.get('extra_group_id', type=int), branch_id=branch_id).first()
+        if extra_course and extra_group:
+            add_enrollment_for_student(
+                student, extra_course, extra_group,
+                request.form.get('extra_fee', type=float) or extra_course.price,
+                parse_date(request.form.get('extra_start_date')),
+                parse_date(request.form.get('extra_end_date')),
+                request.form.get('extra_status') or 'Aktiv',
+            )
+        db.session.commit()
+        log_action('student_edited', 'student', student.id, f'name={student.full_name}')
+        flash('O‘quvchi yangilandi.', 'success')
+        return redirect(url_for('student_profile', student_id=student.id))
+
+    @app.post('/admin/enrollments/<int:enrollment_id>/edit')
+    @login_required('admin')
+    def enrollment_edit(enrollment_id: int):
+        branch_id = current_branch_id()
+        enrollment = Enrollment.query.get_or_404(enrollment_id)
+        student = Student.query.filter_by(id=enrollment.student_id, branch_id=branch_id).first_or_404()
+        course, group = course_group_from_form(branch_id)
+        if course:
+            enrollment.course_name = course.name
+        if group:
+            enrollment.group_name = group.name
+        enrollment.fee = request.form.get('fee', type=float) or enrollment.fee or 0
+        enrollment.start_date = parse_date(request.form.get('start_date'))
+        enrollment.end_date = parse_date(request.form.get('end_date'))
+        enrollment.status = request.form.get('status', enrollment.status)
+        db.session.commit()
+        return redirect(url_for('student_profile', student_id=student.id))
+
+    @app.post('/admin/enrollments/<int:enrollment_id>/archive')
+    @login_required('admin')
+    def enrollment_archive(enrollment_id: int):
+        enrollment = Enrollment.query.get_or_404(enrollment_id)
+        student = Student.query.filter_by(id=enrollment.student_id, branch_id=current_branch_id()).first_or_404()
+        enrollment.status = 'Arxiv'
+        db.session.commit()
+        return redirect(url_for('student_profile', student_id=student.id))
+
+    @app.post('/admin/enrollments/<int:enrollment_id>/delete')
+    @login_required('admin')
+    def enrollment_delete(enrollment_id: int):
+        enrollment = Enrollment.query.get_or_404(enrollment_id)
+        student = Student.query.filter_by(id=enrollment.student_id, branch_id=current_branch_id()).first_or_404()
+        enrollment.status = 'Arxiv'
+        db.session.commit()
+        flash('Enrollment ma’lumotlari o‘chirilmadi, arxivga olindi.', 'info')
+        return redirect(url_for('student_profile', student_id=student.id))
+
+    @app.post('/admin/students/<int:student_id>/archive')
+    @login_required('admin')
+    def student_archive(student_id: int):
+        student = Student.query.filter_by(id=student_id, branch_id=current_branch_id()).first_or_404()
+        student.status = 'Arxiv'
+        student.archived_from = request.form.get('from_page', '').strip() or 'students'
+        db.session.commit()
+        flash('O‘quvchi arxivga olindi.', 'warning')
+        return redirect(url_for('students'))
+
+    @app.post('/admin/students/<int:student_id>/restore')
+    @login_required('admin')
+    def student_restore(student_id: int):
+        student = Student.query.filter_by(id=student_id, branch_id=current_branch_id()).first_or_404()
+        student.status = 'Aktiv'
+        student.archived_from = ''
+        db.session.commit()
+        flash('O‘quvchi arxivdan qaytarildi.', 'success')
+        return redirect(url_for('archive'))
+
+    @app.post('/admin/students/<int:student_id>/delete')
+    @login_required('admin')
+    def student_delete(student_id: int):
+        student = Student.query.filter_by(id=student_id, branch_id=current_branch_id()).first_or_404()
+        student.status = 'Arxiv'
+        student.archived_from = 'students'
+        db.session.commit()
+        flash('Ma’lumotlar o‘chirilmadi: xavfsizlik uchun o‘quvchi arxivga olindi.', 'info')
+        return redirect(url_for('students'))
 
     @app.route('/admin/payments', methods=['GET', 'POST'])
     @login_required('admin')
@@ -909,6 +1204,89 @@ def create_app():
             selected_group_name=group_name,
             selected_student_q=student_q,
         )
+
+    @app.get('/teacher/attendance')
+    @login_required('teacher')
+    def teacher_attendance():
+        user = User.query.get(session.get('user_id'))
+        teacher = Teacher.query.get(user.teacher_id) if user and user.teacher_id else None
+        if not teacher and user:
+            teacher = Teacher.query.filter_by(branch_id=user.branch_id, full_name=user.full_name).first()
+        if not teacher:
+            flash('Ustoz profili topilmadi. Superadmin/admin orqali teacher_id bog‘lang.', 'warning')
+            return redirect(url_for('logout'))
+
+        groups = Group.query.filter_by(branch_id=teacher.branch_id, teacher_name=teacher.full_name).order_by(Group.name.asc()).all()
+        selected_group_id = request.args.get('group_id', type=int)
+        selected_group = None
+        if selected_group_id:
+            selected_group = Group.query.filter_by(id=selected_group_id, branch_id=teacher.branch_id, teacher_name=teacher.full_name).first()
+        if not selected_group and groups:
+            selected_group = groups[0]
+
+        students = []
+        attendance_map = {}
+        attendance_date = datetime.now(ZoneInfo('Asia/Tashkent')).date()
+        if selected_group:
+            enrollment_ids = [e.student_id for e in Enrollment.query.filter_by(group_name=selected_group.name).filter(Enrollment.status != 'Arxiv').all()]
+            students = (
+                Student.query.filter_by(branch_id=teacher.branch_id)
+                .filter(Student.status != 'Arxiv')
+                .filter(db.or_(Student.group_name == selected_group.name, Student.id.in_(enrollment_ids)))
+                .order_by(Student.full_name.asc())
+                .all()
+            )
+            rows = Attendance.query.filter_by(
+                branch_id=teacher.branch_id,
+                group_name=selected_group.name,
+                attendance_date=attendance_date,
+            ).all()
+            attendance_map = {r.student_id: r for r in rows}
+
+        return render_template(
+            'teacher_attendance.html',
+            teacher=teacher,
+            groups=groups,
+            selected_group=selected_group,
+            students=students,
+            attendance_map=attendance_map,
+            attendance_date=attendance_date,
+        )
+
+    @app.post('/teacher/attendance/<int:group_id>/mark')
+    @login_required('teacher')
+    def teacher_attendance_mark(group_id: int):
+        user = User.query.get(session.get('user_id'))
+        teacher = Teacher.query.get(user.teacher_id) if user and user.teacher_id else None
+        if not teacher and user:
+            teacher = Teacher.query.filter_by(branch_id=user.branch_id, full_name=user.full_name).first()
+        if not teacher:
+            flash('Ustoz profili topilmadi.', 'warning')
+            return redirect(url_for('home'))
+        group = Group.query.filter_by(id=group_id, branch_id=teacher.branch_id, teacher_name=teacher.full_name).first_or_404()
+        student = Student.query.filter_by(id=request.form.get('student_id', type=int), branch_id=teacher.branch_id).first_or_404()
+        status = request.form.get('mark')
+        if status not in {'present', 'absent'}:
+            flash('Davomat belgisi noto‘g‘ri.', 'warning')
+            return redirect(url_for('teacher_attendance', group_id=group.id))
+        attendance_date = datetime.now(ZoneInfo('Asia/Tashkent')).date()
+        row = Attendance(
+            attendance_date=attendance_date,
+            status=status,
+            note='' if status == 'present' else request.form.get('note', '').strip(),
+            student_id=student.id,
+            group_name=group.name,
+            teacher_id=teacher.id,
+            marked_by_user_id=user.id if user else None,
+            branch_id=teacher.branch_id,
+        )
+        db.session.add(row)
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash('Bu o‘quvchi bugun ushbu guruhda allaqachon belgilangan.', 'info')
+        return redirect(url_for('teacher_attendance', group_id=group.id))
 
     @app.route('/admin/staff', methods=['GET', 'POST'])
     @login_required('admin')
@@ -1950,14 +2328,7 @@ def create_app():
         )
 
     def supervisor_branch_ids():
-        user = User.query.get(session.get('user_id'))
-        raw = (user.allowed_branches or '') if user else ''
-        ids = []
-        for x in raw.split(','):
-            x = x.strip()
-            if x.isdigit():
-                ids.append(int(x))
-        return ids
+        return parse_allowed_branch_ids(User.query.get(session.get('user_id')))
 
 
     @app.route('/supervisor/dashboard')
@@ -2122,22 +2493,103 @@ def create_app():
     @app.route('/supervisor/teachers')
     @login_required('supervisor')
     def supervisor_teachers():
-        return redirect(url_for('staff'))
+        branch_ids = supervisor_branch_ids()
+        teachers = Teacher.query.filter(Teacher.branch_id.in_(branch_ids)).order_by(Teacher.full_name.asc()).all() if branch_ids else []
+        branches = Branch.query.filter(Branch.id.in_(branch_ids)).order_by(Branch.name.asc()).all() if branch_ids else []
+        return render_template_string("""
+        {% extends 'supervisor_base.html' %}
+        {% block content %}
+        <h3>👨‍🏫 Ustozlar</h3>
+        <div class="card p-3">
+          <table class="table table-bordered align-middle">
+            <tr><th>Ustoz</th><th>Telefon</th><th>Filial</th></tr>
+            {% for t in teachers %}
+            <tr><td><b>{{ t.full_name }}</b></td><td>{{ t.phone }}</td><td>{{ branch_map.get(t.branch_id, '-') }}</td></tr>
+            {% else %}<tr><td colspan="3" class="text-secondary">Ustozlar topilmadi</td></tr>{% endfor %}
+          </table>
+        </div>
+        {% endblock %}
+        """, teachers=teachers, branch_map={b.id: b.name for b in branches})
 
     @app.route('/supervisor/attendance')
     @login_required('supervisor')
     def supervisor_attendance():
-        return redirect(url_for('attendance_admin'))
+        branch_ids = supervisor_branch_ids()
+        branch_id = request.args.get('branch_id', type=int)
+        if branch_id and branch_id not in branch_ids:
+            flash('Bu filial sizga biriktirilmagan.', 'warning')
+            return redirect(url_for('supervisor_attendance'))
+        query = Attendance.query.filter(Attendance.branch_id.in_(branch_ids)) if branch_ids else Attendance.query.filter(False)
+        if branch_id:
+            query = query.filter_by(branch_id=branch_id)
+        date_str = request.args.get('date', '').strip()
+        status = request.args.get('status', '').strip()
+        if date_str:
+            query = query.filter_by(attendance_date=parse_date(date_str))
+        if status in {'present', 'absent'}:
+            query = query.filter_by(status=status)
+        rows = query.order_by(Attendance.attendance_date.desc(), Attendance.id.desc()).limit(500).all()
+        student_map = {s.id: s for s in Student.query.filter(Student.id.in_([r.student_id for r in rows])).all()} if rows else {}
+        branch_map = {b.id: b for b in Branch.query.filter(Branch.id.in_(branch_ids)).all()} if branch_ids else {}
+        return render_template_string("""
+        {% extends 'supervisor_base.html' %}
+        {% block content %}
+        <h3>✅ Davomat</h3>
+        <form class="card p-3 mb-3 row g-2" method="get">
+          <div class="col-md-3"><input class="form-control" type="date" name="date" value="{{ request.args.get('date','') }}"></div>
+          <div class="col-md-3"><select class="form-select" name="branch_id"><option value="">Barcha filiallar</option>{% for b in branches %}<option value="{{ b.id }}" {% if selected_branch==b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+          <div class="col-md-3"><select class="form-select" name="status"><option value="">Barcha status</option><option value="present" {% if selected_status=='present' %}selected{% endif %}>Qatnashdi</option><option value="absent" {% if selected_status=='absent' %}selected{% endif %}>Kelmagan</option></select></div>
+          <div class="col-md-3 d-grid"><button class="btn btn-primary">Filtrlash</button></div>
+        </form>
+        <div class="card p-3"><table class="table table-bordered align-middle"><tr><th>Sana</th><th>Filial</th><th>O‘quvchi</th><th>Guruh</th><th>Status</th><th>Izoh</th></tr>{% for r in rows %}{% set s=student_map.get(r.student_id) %}<tr><td>{{ r.attendance_date }}</td><td>{{ branch_map.get(r.branch_id).name if branch_map.get(r.branch_id) else '-' }}</td><td>{{ s.full_name if s else r.student_id }}</td><td>{{ r.group_name }}</td><td>{{ r.status }}</td><td>{{ r.note or '-' }}</td></tr>{% else %}<tr><td colspan="6" class="text-secondary">Ma’lumot yo‘q</td></tr>{% endfor %}</table></div>
+        {% endblock %}
+        """, rows=rows, branches=list(branch_map.values()), selected_branch=branch_id, selected_status=status, student_map=student_map, branch_map=branch_map)
 
     @app.route('/supervisor/finance')
     @login_required('supervisor')
     def supervisor_finance():
-        return redirect(url_for('payments'))
+        branch_ids = supervisor_branch_ids()
+        branch_id = request.args.get('branch_id', type=int)
+        if branch_id and branch_id not in branch_ids:
+            flash('Bu filial sizga biriktirilmagan.', 'warning')
+            return redirect(url_for('supervisor_finance'))
+        query = Payment.query.filter(Payment.branch_id.in_(branch_ids)).filter(Payment.status != 'Arxiv') if branch_ids else Payment.query.filter(False)
+        if branch_id:
+            query = query.filter_by(branch_id=branch_id)
+        date_from = request.args.get('date_from', '').strip()
+        date_to = request.args.get('date_to', '').strip()
+        if date_from:
+            query = query.filter(Payment.created_at >= datetime.strptime(date_from, '%Y-%m-%d'))
+        if date_to:
+            query = query.filter(Payment.created_at <= datetime.strptime(date_to + ' 23:59:59', '%Y-%m-%d %H:%M:%S'))
+        payments_data = query.order_by(Payment.created_at.desc()).limit(1000).all()
+        branches = Branch.query.filter(Branch.id.in_(branch_ids)).order_by(Branch.name.asc()).all() if branch_ids else []
+        branch_map = {b.id: b for b in branches}
+        totals = {
+            'cash': sum((p.amount or 0) for p in payments_data if p.payment_type == 'Naqd'),
+            'click': sum((p.amount or 0) for p in payments_data if p.payment_type == 'Click'),
+            'terminal': sum((p.amount or 0) for p in payments_data if p.payment_type == 'Terminal'),
+        }
+        totals['all'] = totals['cash'] + totals['click'] + totals['terminal']
+        return render_template_string("""
+        {% extends 'supervisor_base.html' %}
+        {% block content %}
+        <h3>💰 Moliya</h3>
+        <form class="card p-3 mb-3 row g-2" method="get">
+          <div class="col-md-3"><input class="form-control" type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></div>
+          <div class="col-md-3"><input class="form-control" type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></div>
+          <div class="col-md-3"><select class="form-select" name="branch_id"><option value="">Barcha filiallar</option>{% for b in branches %}<option value="{{ b.id }}" {% if selected_branch==b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+          <div class="col-md-3 d-grid"><button class="btn btn-primary">Filtrlash</button></div>
+        </form>
+        <div class="row g-3 mb-3"><div class="col-md-3"><div class="card p-3"><small>Jami</small><h4>{{ format_money(totals.all) }}</h4></div></div><div class="col-md-3"><div class="card p-3"><small>Naqd</small><h4>{{ format_money(totals.cash) }}</h4></div></div><div class="col-md-3"><div class="card p-3"><small>Click</small><h4>{{ format_money(totals.click) }}</h4></div></div><div class="col-md-3"><div class="card p-3"><small>Terminal</small><h4>{{ format_money(totals.terminal) }}</h4></div></div></div>
+        <div class="card p-3"><table class="table table-bordered align-middle"><tr><th>Sana</th><th>Filial</th><th>O‘quvchi</th><th>Kurs</th><th>Turi</th><th>Miqdor</th></tr>{% for p in payments %}<tr><td>{{ p.created_at|fmt_dt }}</td><td>{{ branch_map.get(p.branch_id).name if branch_map.get(p.branch_id) else '-' }}</td><td>{{ p.student_name }}</td><td>{{ p.course_name }}</td><td>{{ p.payment_type }}</td><td><b>{{ format_money(p.amount) }}</b></td></tr>{% else %}<tr><td colspan="6" class="text-secondary">To‘lovlar yo‘q</td></tr>{% endfor %}</table></div>
+        {% endblock %}
+        """, payments=payments_data, branches=branches, selected_branch=branch_id, branch_map=branch_map, totals=totals)
 
     @app.route('/supervisor/reports')
     @login_required('supervisor')
     def supervisor_reports():
-        return redirect(url_for('super_reports'))
+        return supervisor_dashboard()
 
     def director_branch_ids():
         user = User.query.get(session.get('user_id'))
@@ -2470,15 +2922,7 @@ def create_app():
         payments = Payment.query.filter_by(student_name=student.full_name, branch_id=student.branch_id).filter(Payment.status != 'Arxiv').order_by(Payment.created_at.desc()).all()
         attendance_rows = Attendance.query.filter_by(student_id=student.id).order_by(Attendance.attendance_date.desc()).limit(100).all()
 
-        total_course = sum(
-    (
-        getattr(e, 'course_price', 0)
-        or getattr(e, 'price', 0)
-        or getattr(e, 'monthly_fee', 0)
-        or 0
-    )
-    for e in enrollments
-) if enrollments else (student.course_price or 0)
+        total_course = sum((e.fee or 0) for e in enrollments if (e.status or 'Aktiv') != 'Arxiv') if enrollments else (student.fee or 0)
         total_paid = sum((p.amount or 0) for p in payments)
         debt = max(total_course - total_paid, 0)
 
@@ -2581,11 +3025,12 @@ def create_app():
                 debtors, total = build_debtors(students, payments)
                 for d in debtors:
                     if isinstance(d, tuple):
+                        student, debt = d
                         row = {
-                            'name': d[0] if len(d) > 0 else '-',
-                            'phone': d[1] if len(d) > 1 else '-',
-                            'course': d[2] if len(d) > 2 else '-',
-                            'debt': d[3] if len(d) > 3 else 0,
+                            'name': student.full_name,
+                            'phone': student.phone,
+                            'course': student.group_name or student.course_name,
+                            'debt': debt,
                             'branch_name': b.name
                         }
                         rows.append(row)
