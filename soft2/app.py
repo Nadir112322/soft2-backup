@@ -2172,6 +2172,9 @@ def create_app():
             selected_branch=branch_id,
             totals=totals,
             recent_payments=recent_payments,
+            branch_map={b.id: b for b in branches},
+            layout_template='base.html',
+            detail_endpoint='super_branch_detail',
         )
 
     @app.route('/super/reports')
@@ -2596,6 +2599,66 @@ def create_app():
         raw = (user.allowed_branches or '') if user else ''
         return [int(x) for x in raw.split(',') if x.strip().isdigit()]
 
+    def build_branch_finance_rows(branches, date_from=None, date_to=None):
+        rows = []
+        totals = {
+            'branches': 0, 'cash': 0, 'click': 0, 'terminal': 0,
+            'expected': 0, 'debt': 0, 'all': 0,
+            'payments_count': 0, 'students': 0, 'debtors_count': 0,
+            'average_payment': 0, 'collection_rate': 0,
+        }
+        all_payments_for_list = []
+
+        for b in branches:
+            pays_query = Payment.query.filter_by(branch_id=b.id).filter(Payment.status != 'Arxiv')
+            if date_from:
+                pays_query = pays_query.filter(Payment.created_at >= datetime.strptime(date_from, '%Y-%m-%d'))
+            if date_to:
+                pays_query = pays_query.filter(Payment.created_at <= datetime.strptime(date_to + ' 23:59:59', '%Y-%m-%d %H:%M:%S'))
+
+            pays = pays_query.order_by(Payment.created_at.desc()).all()
+            all_payments_for_list.extend(pays)
+
+            cash = sum((p.amount or 0) for p in pays if p.payment_type == 'Naqd')
+            click = sum((p.amount or 0) for p in pays if p.payment_type == 'Click')
+            terminal = sum((p.amount or 0) for p in pays if p.payment_type == 'Terminal')
+            total = cash + click + terminal
+            students = Student.query.filter_by(branch_id=b.id).filter(Student.status != 'Arxiv').all()
+            expected = sum((s.fee or 0) for s in students)
+            debtors, debt = build_debtors(students, pays)
+            collection_rate = round((total / expected * 100), 1) if expected else 0
+
+            totals['branches'] += 1
+            totals['cash'] += cash
+            totals['click'] += click
+            totals['terminal'] += terminal
+            totals['expected'] += expected
+            totals['debt'] += debt
+            totals['all'] += total
+            totals['payments_count'] += len(pays)
+            totals['students'] += len(students)
+            totals['debtors_count'] += len(debtors)
+
+            rows.append({
+                'id': b.id,
+                'branch': b.name,
+                'students': len(students),
+                'payments_count': len(pays),
+                'cash': cash,
+                'click': click,
+                'terminal': terminal,
+                'expected': expected,
+                'debt': debt,
+                'debtors_count': len(debtors),
+                'collection_rate': collection_rate,
+                'total': total,
+            })
+
+        totals['average_payment'] = round(totals['all'] / totals['payments_count'], 2) if totals['payments_count'] else 0
+        totals['collection_rate'] = round(totals['all'] / totals['expected'] * 100, 1) if totals['expected'] else 0
+        recent_payments = sorted(all_payments_for_list, key=lambda p: p.created_at or datetime.min, reverse=True)[:20]
+        return rows, totals, recent_payments
+
     @app.route('/director/dashboard')
     @login_required('director')
     def director_dashboard():
@@ -2719,6 +2782,7 @@ def create_app():
                   <th>Qarz</th>
                   <th>Qarzdor</th>
                   <th>Qoplanish</th>
+                  <th>Amal</th>
                 </tr>
               </thead>
               <tbody>
@@ -2733,6 +2797,7 @@ def create_app():
                   <td>{{ format_money(r.debt) }}</td>
                   <td>{{ r.debtors }}</td>
                   <td>{{ r.coverage }}%</td>
+                  <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('director_branch_detail', branch_id=r.branch.id) }}">Ko‘rish</a></td>
                 </tr>
               {% endfor %}
               </tbody>
@@ -2742,6 +2807,57 @@ def create_app():
 
         {% endblock %}
         """, data=data, totals=totals, top_income=top_income, top_debt=top_debt, top_debtors=top_debtors, format_money=format_money)
+
+    @app.get('/director/branches/<int:branch_id>')
+    @login_required('director')
+    def director_branch_detail(branch_id: int):
+        perms = get_effective_permissions()
+        if not ({'dashboard', 'payments', 'finance'} & set(perms)):
+            flash('Bu filial tafsilotlarini ko‘rish uchun ruxsat yo‘q.', 'warning')
+            return redirect(url_for('home'))
+        ids = director_branch_ids()
+        if branch_id not in ids:
+            flash('Bu filial sizga biriktirilmagan.', 'warning')
+            return redirect(url_for('director_dashboard'))
+        branch = Branch.query.get_or_404(branch_id)
+        students = Student.query.filter_by(branch_id=branch.id).filter(Student.status != 'Arxiv').order_by(Student.full_name.asc()).all()
+        groups = Group.query.filter_by(branch_id=branch.id).all()
+        teachers = Teacher.query.filter_by(branch_id=branch.id).all()
+        payments = Payment.query.filter_by(branch_id=branch.id).filter(Payment.status != 'Arxiv').order_by(Payment.created_at.desc()).all()
+        total_payments = sum((p.amount or 0) for p in payments)
+        cash = sum((p.amount or 0) for p in payments if p.payment_type == 'Naqd')
+        click = sum((p.amount or 0) for p in payments if p.payment_type == 'Click')
+        terminal = sum((p.amount or 0) for p in payments if p.payment_type == 'Terminal')
+        debtors, total_debt = build_debtors(students, payments)
+        expected = sum((s.fee or 0) for s in students)
+        collection_rate = round((total_payments / expected * 100), 1) if expected else 0
+        return render_template(
+            'super_branch_detail.html',
+            branch=branch,
+            students=students,
+            payments=payments,
+            stats={
+                'students': enrollment_based_student_count(branch.id),
+                'groups': len(groups),
+                'teachers': len(teachers),
+                'total_payments': total_payments,
+                'cash': cash,
+                'click': click,
+                'terminal': terminal,
+                'expected': expected,
+                'total_debt': total_debt,
+                'debtors_count': len(debtors),
+                'collection_rate': collection_rate,
+                'payment_count': len(payments),
+            },
+            debtors=debtors[:10],
+            payment_types=PAYMENT_TYPES,
+            groups=Group.query.filter_by(branch_id=branch.id).order_by(Group.name.asc()).all(),
+            student_map={s.full_name: s for s in students},
+            layout_template='director_base.html',
+            back_endpoint='director_dashboard',
+            readonly=True,
+        )
 
 
     @app.route('/director/teachers')
@@ -2768,23 +2884,31 @@ def create_app():
     @login_required('director')
     def director_finance():
         ids = director_branch_ids()
-        payments = Payment.query.filter(Payment.branch_id.in_(ids)).filter(Payment.status != 'Arxiv').order_by(Payment.created_at.desc()).limit(500).all() if ids else []
-        total = sum((p.amount or 0) for p in payments)
-        return render_template_string("""
-        {% extends 'director_base.html' %}
-        {% block content %}
-        <h3>💰 Moliya</h3>
-        <div class="card p-3 mb-3"><h4>{{ format_money(total) }}</h4><small>Jami tushum</small></div>
-        <div class="card p-3">
-          <table class="table table-bordered align-middle">
-            <tr><th>Sana</th><th>Filial</th><th>O‘quvchi</th><th>Kurs</th><th>Turi</th><th>Miqdor</th></tr>
-            {% for p in payments %}
-            <tr><td>{{ p.created_at.strftime('%d.%m.%Y %H:%M') if p.created_at else '-' }}</td><td>{{ p.branch.name if p.branch else '-' }}</td><td>{{ p.student_name }}</td><td>{{ p.course_name }}</td><td>{{ p.payment_type }}</td><td><b>{{ format_money(p.amount) }}</b></td></tr>
-            {% endfor %}
-          </table>
-        </div>
-        {% endblock %}
-        """, payments=payments, total=total)
+        selected_branch = request.args.get('branch_id', type=int)
+        if selected_branch and selected_branch not in ids:
+            flash('Bu filial sizga biriktirilmagan.', 'warning')
+            return redirect(url_for('director_finance'))
+        branches_query = Branch.query.filter(Branch.id.in_(ids)) if ids else Branch.query.filter(False)
+        if selected_branch:
+            branches_query = branches_query.filter(Branch.id == selected_branch)
+        branches = branches_query.order_by(Branch.name.asc()).all()
+        all_allowed_branches = Branch.query.filter(Branch.id.in_(ids)).order_by(Branch.name.asc()).all() if ids else []
+        date_from = request.args.get('date_from')
+        date_to = request.args.get('date_to')
+        rows, totals, recent_payments = build_branch_finance_rows(branches, date_from, date_to)
+        return render_template(
+            'super_finance.html',
+            rows=rows,
+            branches=all_allowed_branches,
+            selected_branch=selected_branch,
+            totals=totals,
+            recent_payments=recent_payments,
+            branch_map={b.id: b for b in all_allowed_branches},
+            layout_template='director_base.html',
+            detail_endpoint='director_branch_detail',
+            page_title='💰 Moliya',
+            page_subtitle='Faqat biriktirilgan filiallar bo‘yicha tushum, qarz va to‘lovlar monitoringi',
+        )
 
     @app.route('/director/reports')
     @login_required('director')
