@@ -31,12 +31,12 @@
 <div class="layout">
   <aside class="sidebar">
     <div class="brand">🎓 ITMATIC</div>
-    <a class="nav-link active" href="{{ url_for('supervisor_dashboard') }}">📊 Dashboard</a>
-    <a class="nav-link" href="/supervisor/teachers">👨‍🏫 Ustozlar</a>
-    <a class="nav-link" href="/supervisor/attendance">✅ Davomat</a>
+    <a class="nav-link {% if request.endpoint=='supervisor_dashboard' %}active{% endif %}" href="{{ url_for('supervisor_dashboard') }}">📊 Dashboard</a>
+    <a class="nav-link {% if request.endpoint=='supervisor_teachers' %}active{% endif %}" href="{{ url_for('supervisor_teachers') }}">👨‍🏫 Ustozlar</a>
+    <a class="nav-link {% if request.endpoint=='supervisor_attendance' %}active{% endif %}" href="{{ url_for('supervisor_attendance') }}">✅ Davomat</a>
     <a class="nav-link" href="http://72.62.117.99:8001/branch/login" target="_blank">📝 Test</a>
-    <a class="nav-link" href="/supervisor/finance">💰 Moliya</a>
-    <a class="nav-link" href="/supervisor/reports">📈 Hisobotlar</a>
+    <a class="nav-link {% if request.endpoint=='supervisor_finance' %}active{% endif %}" href="{{ url_for('supervisor_finance') }}">💰 Moliya</a>
+    <a class="nav-link {% if request.endpoint=='supervisor_reports' %}active{% endif %}" href="{{ url_for('supervisor_reports') }}">📈 Hisobotlar</a>
     <hr>
     <a class="nav-link text-danger" href="{{ url_for('logout') }}">🚪 Chiqish</a>
   </aside>

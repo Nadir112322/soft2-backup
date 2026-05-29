@@ -1,7 +1,7 @@
-{% extends 'base.html' %}
+{% extends layout_template|default('base.html') %}
 {% block content %}
-<h3 class="mb-1">💰 Super Moliya</h3>
-<p class="text-secondary mb-3">Barcha filiallar bo‘yicha tushum, qarz va to‘lovlar monitoringi</p>
+<h3 class="mb-1">{{ page_title|default('💰 Super Moliya') }}</h3>
+<p class="text-secondary mb-3">{{ page_subtitle|default('Barcha filiallar bo‘yicha tushum, qarz va to‘lovlar monitoringi') }}</p>
 
 <div class="row g-2 mb-3">
   <div class="col-md-2"><div class="card p-3"><small>Filiallar</small><h5>{{ totals.branches }}</h5></div></div>
@@ -55,7 +55,7 @@
         <td>{{ format_money(r.debt) }}</td>
         <td>{{ r.debtors_count }}</td>
         <td>{{ '%.1f'|format(r.collection_rate) }}%</td>
-        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('super_branch_detail', branch_id=r.id) }}">Ko‘rish</a></td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for(detail_endpoint|default('super_branch_detail'), branch_id=r.id) }}">Ko‘rish</a></td>
       </tr>
       {% endfor %}
     </table>
@@ -66,11 +66,11 @@
   <h5>🧾 Oxirgi to‘lovlar</h5>
   <div class="table-responsive">
     <table class="table table-sm table-striped">
-      <tr><th>Sana</th><th>Filial ID</th><th>O‘quvchi</th><th>Kurs</th><th>Turi</th><th>Miqdor</th></tr>
+      <tr><th>Sana</th><th>Filial</th><th>O‘quvchi</th><th>Kurs</th><th>Turi</th><th>Miqdor</th></tr>
       {% for p in recent_payments %}
       <tr>
         <td>{{ p.created_at.strftime('%d.%m.%Y %H:%M') if p.created_at else '-' }}</td>
-        <td>{{ p.branch_id }}</td>
+        <td>{{ branch_map.get(p.branch_id).name if branch_map and branch_map.get(p.branch_id) else p.branch_id }}</td>
         <td>{{ p.student_name }}</td>
         <td>{{ p.course_name }}</td>
         <td>{{ p.payment_type }}</td>
