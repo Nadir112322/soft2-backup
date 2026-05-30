@@ -51,7 +51,7 @@ ENDPOINT_MODULE_MAP = {
     'supervisor_dashboard': 'dashboard',
     'supervisor_teachers': 'staff',
     'supervisor_attendance': 'attendance',
-    'supervisor_finance': 'payments',
+    'supervisor_finance': ('payments', 'finance'),
     'supervisor_reports': 'reports',
     'director_dashboard': 'dashboard',
     'director_students': 'students',
@@ -401,13 +401,18 @@ def create_app():
         return labels.get(module, module)
 
     def get_effective_permissions():
-        if session.get('role') not in ['admin', 'supervisor', 'director']:
+        role = session.get('role')
+        if role not in ['admin', 'supervisor', 'director']:
             return set(ADMIN_MODULES)
         raw = session.get('permissions', [])
         if isinstance(raw, str):
             raw = [x.strip() for x in raw.split(',') if x.strip()]
         perms = set(raw or [])
-        return perms if perms else set(ADMIN_MODULES)
+        if perms:
+            return perms
+        if role == 'admin':
+            return set(ADMIN_MODULES)
+        return set()
 
     def first_allowed_endpoint(perms):
         if session.get('role') == 'supervisor':

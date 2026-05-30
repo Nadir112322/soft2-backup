@@ -31,12 +31,25 @@
 <div class="layout">
   <aside class="sidebar">
     <div class="brand">🎓 ITMATIC</div>
+    {% set perms = admin_permissions or [] %}
+    {% if 'dashboard' in perms %}
     <a class="nav-link {% if request.endpoint=='supervisor_dashboard' %}active{% endif %}" href="{{ url_for('supervisor_dashboard') }}">📊 Dashboard</a>
+    {% endif %}
+    {% if 'staff' in perms %}
     <a class="nav-link {% if request.endpoint=='supervisor_teachers' %}active{% endif %}" href="{{ url_for('supervisor_teachers') }}">👨‍🏫 Ustozlar</a>
+    {% endif %}
+    {% if 'attendance' in perms %}
     <a class="nav-link {% if request.endpoint=='supervisor_attendance' %}active{% endif %}" href="{{ url_for('supervisor_attendance') }}">✅ Davomat</a>
+    {% endif %}
+    {% if 'test' in perms %}
     <a class="nav-link" href="http://72.62.117.99:8001/branch/login" target="_blank">📝 Test</a>
+    {% endif %}
+    {% if 'payments' in perms or 'finance' in perms %}
     <a class="nav-link {% if request.endpoint=='supervisor_finance' %}active{% endif %}" href="{{ url_for('supervisor_finance') }}">💰 Moliya</a>
+    {% endif %}
+    {% if 'reports' in perms %}
     <a class="nav-link {% if request.endpoint=='supervisor_reports' %}active{% endif %}" href="{{ url_for('supervisor_reports') }}">📈 Hisobotlar</a>
+    {% endif %}
     <hr>
     <a class="nav-link text-danger" href="{{ url_for('logout') }}">🚪 Chiqish</a>
   </aside>

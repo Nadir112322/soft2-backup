@@ -178,7 +178,7 @@ body[data-role="supervisor"] .sidebar hr.supervisor-only {
       {% if not perms or 'students' in perms %}<a class="{% if ep=='students' %}active{% endif %}" href="{{ url_for('students') }}">🎒 O‘quvchilar</a>{% endif %}
       {% if not perms or 'payments' in perms %}<a class="{% if ep=='payments' %}active{% endif %}" href="{{ url_for('payments') }}">💳 To‘lovlar</a>{% endif %}
       {% if not perms or 'debtors' in perms %}<a class="{% if ep=='debtors' %}active{% endif %}" href="{{ url_for('debtors') }}">🔴 Qarzdorlar</a>{% endif %}
-      {% if not perms or 'students' in perms %}<a class="{% if ep=='attendance_admin' %}active{% endif %}" href="{{ url_for('attendance_admin') }}">✅ Davomat</a>
+      {% if not perms or 'attendance' in perms %}<a class="{% if ep=='attendance_admin' %}active{% endif %}" href="{{ url_for('attendance_admin') }}">✅ Davomat</a>
 
 <a class="nav-link" href="http://72.62.117.99:8001/branch/login" target="_blank">📝 Test</a>
 {% endif %}
